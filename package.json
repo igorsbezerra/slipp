@@ -1,0 +1,29 @@
+{
+  "name": "slipp",
+  "version": "1.0.0",
+  "description": "Emissão de recibos em PDF para cobrança de vendas",
+  "type": "module",
+  "main": "src/server.ts",
+  "scripts": {
+    "build": "tsc -p web",
+    "build:vercel": "node scripts/build-vercel.ts",
+    "start": "npm run build && node --env-file-if-exists=.env src/server.ts",
+    "dev": "tsc -p web --watch --preserveWatchOutput & node --env-file-if-exists=.env --watch src/server.ts",
+    "typecheck": "tsc -p . && tsc -p web --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "express": "^5.3.0",
+    "pdfkit": "^0.15.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/pdfkit": "^0.17.7",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  // Compiles the backend to JavaScript for the Vercel function (scripts/build-vercel.ts).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": ".vercel/output/functions/api.func/src"
+  },
+  "include": ["src/**/*.ts"]
+}
