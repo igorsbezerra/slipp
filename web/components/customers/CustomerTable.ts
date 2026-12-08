@@ -3,6 +3,7 @@ import { html } from '../../core/html.ts';
 import { formatBRL, plural } from '../../core/format.ts';
 import { showToast, showError } from '../../core/toast.ts';
 import { store, actions } from '../../state/appStore.ts';
+import { withLoading } from '../../core/loading.ts';
 import type { CustomerSummary } from '../../types.ts';
 
 export interface CustomerTableProps {
@@ -33,7 +34,10 @@ export class CustomerTable extends Component<CustomerTableProps> {
     this.on('click', '[data-edit]', withCustomer('edit', props.onEdit));
     this.on('click', '[data-new-sale]', withCustomer('newSale', props.onNewSale));
     this.on('click', '[data-show-sales]', withCustomer('showSales', props.onShowSales));
-    this.on('click', '[data-delete]', withCustomer('delete', (c) => this.remove(c)));
+    this.on<'click', HTMLButtonElement>('click', '[data-delete]', (e, btn) => {
+      const customer = this.find(btn.dataset.delete);
+      if (customer) void this.remove(customer, btn);
+    });
   }
 
   find(id: string | undefined): CustomerSummary | undefined {
@@ -54,12 +58,14 @@ export class CustomerTable extends Component<CustomerTableProps> {
       || (digits && `${c.document} ${c.phone}`.replace(/\D/g, '').includes(digits)));
   }
 
-  async remove(customer: CustomerSummary): Promise<void> {
+  async remove(customer: CustomerSummary, button: HTMLButtonElement): Promise<void> {
     if (!confirm(`Excluir o cliente "${customer.name}"? As vendas e recibos já emitidos não serão afetados.`)) return;
-    try {
-      await actions.deleteCustomer(customer.id);
-      showToast('Cliente excluído.');
-    } catch (err) { showError(err); }
+    await withLoading(button, async () => {
+      try {
+        await actions.deleteCustomer(customer.id);
+        showToast('Cliente excluído.');
+      } catch (err) { showError(err); }
+    });
   }
 
   override template() {

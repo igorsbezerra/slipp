@@ -56,4 +56,5 @@ try {
 } catch (err) {
   showToast(`Falha ao carregar dados: ${err instanceof Error ? err.message : String(err)}`, 'error');
 }
+document.querySelector('#boot')?.remove();
 router.start();

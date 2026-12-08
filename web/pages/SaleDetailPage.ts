@@ -5,6 +5,7 @@ import { showToast, showError } from '../core/toast.ts';
 import { saleApi } from '../services/api.ts';
 import { Icon } from '../components/Icon.ts';
 import { actions } from '../state/appStore.ts';
+import { withLoading } from '../core/loading.ts';
 import type { Router } from '../core/router.ts';
 import type { Sale } from '../types.ts';
 
@@ -31,10 +32,12 @@ export class SaleDetailPage extends Component<{ router: Router }> {
     super(props);
     this.render();
 
-    this.on('click', '[data-download]', () => {
-      if (this.state.status === 'ready') saleApi.downloadReceipt(this.state.sale.id);
+    this.on<'click', HTMLButtonElement>('click', '[data-download]', (e, btn) => {
+      if (this.state.status !== 'ready') return;
+      const { id } = this.state.sale;
+      void withLoading(btn, () => saleApi.downloadReceipt(id).catch(showError));
     });
-    this.on('click', '[data-delete]', () => this.deleteSale());
+    this.on<'click', HTMLButtonElement>('click', '[data-delete]', (e, btn) => void this.deleteSale(btn));
   }
 
   async onShow(id?: string): Promise<void> {
@@ -54,15 +57,17 @@ export class SaleDetailPage extends Component<{ router: Router }> {
     this.render();
   }
 
-  async deleteSale(): Promise<void> {
+  async deleteSale(button: HTMLButtonElement): Promise<void> {
     if (this.state.status !== 'ready') return;
     const { id, receipt_number: number } = this.state.sale;
     if (!confirm(`Excluir a venda nº ${number}? Essa ação não pode ser desfeita.`)) return;
-    try {
-      await actions.deleteSale(id);
-      showToast('Venda excluída.');
-      this.props.router.navigate('sales');
-    } catch (err) { showError(err); }
+    await withLoading(button, async () => {
+      try {
+        await actions.deleteSale(id);
+        showToast('Venda excluída.');
+        this.props.router.navigate('sales');
+      } catch (err) { showError(err); }
+    });
   }
 
   override template() {

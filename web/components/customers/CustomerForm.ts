@@ -3,6 +3,7 @@ import { html } from '../../core/html.ts';
 import { showToast, showError } from '../../core/toast.ts';
 import { actions } from '../../state/appStore.ts';
 import { field, formValues } from '../../core/forms.ts';
+import { withLoading } from '../../core/loading.ts';
 import type { Customer, CustomerData } from '../../types.ts';
 
 const FIELDS: (keyof CustomerData)[] = ['name', 'document', 'phone', 'email', 'address'];
@@ -21,7 +22,7 @@ export class CustomerForm extends Component {
     this.form.noValidate = true;
     this.render();
 
-    this.form.addEventListener('submit', (e) => { e.preventDefault(); this.submit(); });
+    this.form.addEventListener('submit', (e) => { e.preventDefault(); void withLoading(this.$<HTMLButtonElement>('[type="submit"]'), () => this.submit()); });
     this.on('click', '[data-cancel]', () => this.reset());
   }
 

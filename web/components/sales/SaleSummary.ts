@@ -1,6 +1,7 @@
 import { Component } from '../../core/Component.ts';
 import { html } from '../../core/html.ts';
 import { formatBRL } from '../../core/format.ts';
+import { setLoading } from '../../core/loading.ts';
 
 /** Total box with the submit button. Call update() to refresh values. */
 export class SaleSummary extends Component<{ submitLabel?: string }> {
@@ -14,9 +15,17 @@ export class SaleSummary extends Component<{ submitLabel?: string }> {
     this.render();
   }
 
-  /** Disables the submit button while the sale is being saved. */
+  private busy = false;
+
+  /** Shows the submit button loading while the sale is being saved. */
   setBusy(busy: boolean): void {
-    this.$$<HTMLButtonElement>('button').forEach((b) => { b.disabled = busy; });
+    this.busy = busy;
+    setLoading(this.$<HTMLButtonElement>('button'), busy);
+  }
+
+  /** The store reload after saving re-renders this box: keep the button loading. */
+  override afterRender(): void {
+    if (this.busy) this.setBusy(true);
   }
 
   override template() {

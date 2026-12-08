@@ -52,13 +52,20 @@ export const saleApi = {
   paymentMethods: () => request<string[]>('/payment-methods'),
   receiptUrl: (id: string, { inline = false } = {}): string => `/api/sales/${id}/receipt${inline ? '?inline=1' : ''}`,
 
-  /** Triggers the PDF download: the server replies with Content-Disposition: attachment. */
-  downloadReceipt(id: string): void {
+  /** Fetches the PDF and saves it; resolves when the file has arrived, so the button can show progress. */
+  async downloadReceipt(id: string): Promise<void> {
+    const res = await fetch(saleApi.receiptUrl(id));
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(data.error || `Erro ${res.status}`);
+    }
     const a = document.createElement('a');
-    a.href = saleApi.receiptUrl(id);
-    a.download = '';
+    a.href = URL.createObjectURL(await res.blob());
+    a.download = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'recibo.pdf';
     document.body.append(a);
     a.click();
     a.remove();
+    // Revoked later: some browsers read the blob only after the click returns.
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
   },
 };

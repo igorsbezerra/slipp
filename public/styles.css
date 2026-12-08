@@ -106,6 +106,16 @@ textarea { resize: vertical; }
 @keyframes tooltip-in { from { opacity: 0; transform: translateY(2px); } }
 .btn:disabled { opacity: .6; cursor: progress; }
 
+/* Loading (core/loading.ts): the label stays in place, invisible, so the button keeps its size. */
+.btn[aria-busy="true"], .chip[aria-busy="true"] { position: relative; color: transparent !important; --spinner: var(--accent); }
+.btn.primary[aria-busy="true"], .chip.active[aria-busy="true"] { --spinner: #fff; }
+.btn.danger[aria-busy="true"] { --spinner: var(--danger); }
+.btn[aria-busy="true"]::after, .chip[aria-busy="true"]::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 1em; height: 1em; border-radius: 50%;
+  border: 2px solid var(--spinner); border-right-color: transparent; animation: spin .6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
 /* Tables ─────────────────────────────────── */
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { padding: .65rem 1rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }

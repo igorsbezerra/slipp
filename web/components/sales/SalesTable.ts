@@ -5,6 +5,7 @@ import { showToast, showError } from '../../core/toast.ts';
 import { saleApi } from '../../services/api.ts';
 import { Icon } from '../Icon.ts';
 import { store, actions } from '../../state/appStore.ts';
+import { withLoading } from '../../core/loading.ts';
 import type { SaleListing } from '../../types.ts';
 
 export interface SalesTableProps {
@@ -24,8 +25,9 @@ export class SalesTable extends Component<SalesTableProps> {
     super(props);
     this.subscribe(store);
 
-    this.on('click', '[data-download]', (e, btn) => saleApi.downloadReceipt(btn.dataset.download ?? ''));
-    this.on('click', '[data-delete]', (e, btn) => this.deleteSale(btn.dataset.delete ?? ''));
+    this.on<'click', HTMLButtonElement>('click', '[data-download]', (e, btn) => void withLoading(btn,
+      () => saleApi.downloadReceipt(btn.dataset.download ?? '').catch(showError)));
+    this.on<'click', HTMLButtonElement>('click', '[data-delete]', (e, btn) => void this.deleteSale(btn.dataset.delete ?? '', btn));
   }
 
   /** Filters by customer name or receipt number. */
@@ -42,13 +44,15 @@ export class SalesTable extends Component<SalesTableProps> {
     return this.props.limit ? filtered.slice(0, this.props.limit) : filtered;
   }
 
-  async deleteSale(id: string): Promise<void> {
+  async deleteSale(id: string, button: HTMLButtonElement): Promise<void> {
     const sale = store.getState().sales.find((s) => s.id === id);
     if (!sale || !confirm(`Excluir a venda nº ${sale.receipt_number}? Essa ação não pode ser desfeita.`)) return;
-    try {
-      await actions.deleteSale(id);
-      showToast('Venda excluída.');
-    } catch (err) { showError(err); }
+    await withLoading(button, async () => {
+      try {
+        await actions.deleteSale(id);
+        showToast('Venda excluída.');
+      } catch (err) { showError(err); }
+    });
   }
 
   override template() {

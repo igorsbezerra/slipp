@@ -3,6 +3,7 @@ import { html } from '../core/html.ts';
 import { showToast, showError } from '../core/toast.ts';
 import { store, actions } from '../state/appStore.ts';
 import { field, formValues } from '../core/forms.ts';
+import { withLoading } from '../core/loading.ts';
 import type { Company } from '../types.ts';
 
 const FIELDS: (keyof Company)[] = ['name', 'document', 'phone', 'address', 'city', 'email'];
@@ -24,7 +25,7 @@ export class CompanyForm extends Component {
     store.subscribe(({ company }) => {
       if (company !== lastCompany) this.fill((lastCompany = company));
     });
-    this.el.addEventListener('submit', (e) => { e.preventDefault(); this.submit(); });
+    this.el.addEventListener('submit', (e) => { e.preventDefault(); void withLoading(this.$<HTMLButtonElement>('[type="submit"]'), () => this.submit()); });
   }
 
   override template() {

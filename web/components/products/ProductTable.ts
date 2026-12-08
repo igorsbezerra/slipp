@@ -3,6 +3,7 @@ import { html } from '../../core/html.ts';
 import { formatBRL } from '../../core/format.ts';
 import { showToast, showError } from '../../core/toast.ts';
 import { store, actions } from '../../state/appStore.ts';
+import { withLoading } from '../../core/loading.ts';
 import type { Product } from '../../types.ts';
 
 /** Product catalog list. */
@@ -17,9 +18,9 @@ export class ProductTable extends Component<{ onEdit: (product: Product) => void
       const product = this.find(btn.dataset.edit);
       if (product) props.onEdit(product);
     });
-    this.on('click', '[data-delete]', (e, btn) => {
+    this.on<'click', HTMLButtonElement>('click', '[data-delete]', (e, btn) => {
       const product = this.find(btn.dataset.delete);
-      if (product) this.remove(product);
+      if (product) void this.remove(product, btn);
     });
   }
 
@@ -27,12 +28,14 @@ export class ProductTable extends Component<{ onEdit: (product: Product) => void
     return store.getState().products.find((p) => p.id === Number(id));
   }
 
-  async remove(product: Product): Promise<void> {
+  async remove(product: Product, button: HTMLButtonElement): Promise<void> {
     if (!confirm(`Excluir o produto "${product.name}"? As vendas já registradas não serão afetadas.`)) return;
-    try {
-      await actions.deleteProduct(product.id);
-      showToast('Produto excluído.');
-    } catch (err) { showError(err); }
+    await withLoading(button, async () => {
+      try {
+        await actions.deleteProduct(product.id);
+        showToast('Produto excluído.');
+      } catch (err) { showError(err); }
+    });
   }
 
   override template() {

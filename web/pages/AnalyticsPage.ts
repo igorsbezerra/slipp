@@ -173,6 +173,8 @@ export class AnalyticsPage extends Component {
     this.syncFilters();
     const id = ++this.requestId;
     this.$('[data-body]').classList.add('loading');
+    // Not disabled: another period can be picked while this one is loading.
+    this.$$('[data-preset].active').forEach((btn) => btn.setAttribute('aria-busy', 'true'));
     try {
       const data = await analyticsApi.get(this.from, this.to);
       if (id !== this.requestId) return;
@@ -180,7 +182,10 @@ export class AnalyticsPage extends Component {
     } catch (err) {
       if (id === this.requestId) showToast((err as Error).message, 'error');
     } finally {
-      if (id === this.requestId) this.$('[data-body]').classList.remove('loading');
+      if (id === this.requestId) {
+        this.$('[data-body]').classList.remove('loading');
+        this.$$('[data-preset]').forEach((btn) => btn.removeAttribute('aria-busy'));
+      }
     }
   }
 
@@ -189,6 +194,7 @@ export class AnalyticsPage extends Component {
       const active = btn.dataset.preset === this.preset;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
+      btn.removeAttribute('aria-busy');
     });
     this.fromInput.value = this.from;
     this.toInput.value = this.to;

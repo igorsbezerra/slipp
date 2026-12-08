@@ -4,6 +4,7 @@ import { parseBRL, centsToInput } from '../../core/format.ts';
 import { showToast, showError } from '../../core/toast.ts';
 import { actions } from '../../state/appStore.ts';
 import { field } from '../../core/forms.ts';
+import { withLoading } from '../../core/loading.ts';
 import type { Product } from '../../types.ts';
 
 /** Create / edit product form. Call edit(product) to load a product into it. */
@@ -20,7 +21,7 @@ export class ProductForm extends Component {
     this.form.noValidate = true;
     this.render();
 
-    this.form.addEventListener('submit', (e) => { e.preventDefault(); this.submit(); });
+    this.form.addEventListener('submit', (e) => { e.preventDefault(); void withLoading(this.$<HTMLButtonElement>('[type="submit"]'), () => this.submit()); });
     this.on('click', '[data-cancel]', () => this.reset());
   }
 
@@ -70,7 +71,7 @@ export class ProductForm extends Component {
     const price = parseBRL(f.price.value);
     f.price.setAttribute('aria-invalid', String(Number.isNaN(price) || !f.price.value.trim()));
     f.name.setAttribute('aria-invalid', String(!f.name.value.trim()));
-    if (this.$('[aria-invalid="true"]')) return showToast('Preencha nome e um preço válido (ex.: 19,90).', 'error');
+    if (this.$$('[aria-invalid="true"]').length) return showToast('Preencha nome e um preço válido (ex.: 19,90).', 'error');
 
     const editing = this.editingId != null;
     try {
