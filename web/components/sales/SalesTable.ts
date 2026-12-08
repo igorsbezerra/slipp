@@ -9,7 +9,7 @@ import { withLoading } from '../../core/loading.ts';
 import type { SaleListing } from '../../types.ts';
 
 export interface SalesTableProps {
-  /** full: every column, preview and delete. compact: customer, total and download (home page). */
+  /** full: every column, mark as paid, preview and delete. compact: customer, total and download (home page). */
   variant?: 'full' | 'compact';
   limit?: number;
 }
@@ -27,6 +27,7 @@ export class SalesTable extends Component<SalesTableProps> {
 
     this.on<'click', HTMLButtonElement>('click', '[data-download]', (e, btn) => void withLoading(btn,
       () => saleApi.downloadReceipt(btn.dataset.download ?? '').catch(showError)));
+    this.on<'click', HTMLButtonElement>('click', '[data-pay]', (e, btn) => void this.markPaid(btn.dataset.pay ?? '', btn));
     this.on<'click', HTMLButtonElement>('click', '[data-delete]', (e, btn) => void this.deleteSale(btn.dataset.delete ?? '', btn));
   }
 
@@ -42,6 +43,16 @@ export class SalesTable extends Component<SalesTableProps> {
       || s.customer_name.toLowerCase().includes(this.term)
       || s.receipt_number.includes(this.term));
     return this.props.limit ? filtered.slice(0, this.props.limit) : filtered;
+  }
+
+  /** Closes the sale as paid; it can be reopened on its details page. */
+  async markPaid(id: string, button: HTMLButtonElement): Promise<void> {
+    await withLoading(button, async () => {
+      try {
+        const sale = await actions.setSalePaid(id, true);
+        showToast(`Venda nº ${sale.receipt_number} paga e encerrada com sucesso.`);
+      } catch (err) { showError(err); }
+    });
   }
 
   async deleteSale(id: string, button: HTMLButtonElement): Promise<void> {
@@ -87,9 +98,11 @@ export class SalesTable extends Component<SalesTableProps> {
         <td class="number">${s.receipt_number}</td>
         <td>${formatDate(s.date)}</td>
         <td><button class="link-plain" data-go="sale/${s.id}"><strong>${s.customer_name}</strong></button><span class="sub">${plural(s.item_count, 'item', 'itens')}</span></td>
-        <td>${s.payment_method}${s.paid_at ? html` <span class="badge paid">✓ Pago</span>` : ''}</td>
+        <td>${s.payment_method}</td>
         <td class="num"><strong>${formatBRL(s.total_cents)}</strong></td>
         <td class="actions">
+          ${s.paid_at ? html`<span class="badge paid">✓ Pago</span>` : html`<button class="btn secondary small icon-only" data-pay="${s.id}"
+            data-tooltip="Marcar como pago" aria-label="Marcar venda nº ${s.receipt_number} como paga">${Icon('check')}</button>`}
           <button class="btn secondary small icon-only" data-go="sale/${s.id}"
             data-tooltip="Detalhes" aria-label="Detalhes da venda nº ${s.receipt_number}">${Icon('info')}</button>
           <button class="btn primary small icon-only" data-download="${s.id}"
