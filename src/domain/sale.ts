@@ -46,6 +46,8 @@ export interface Sale extends NewSale {
   seq: number;
   created_at: string;
   updated_at: string | null;
+  /** When the sale was marked as paid; null while open. A paid sale is closed: it can't be edited or deleted. */
+  paid_at: string | null;
 }
 
 /** Sale row as listed (without items). */

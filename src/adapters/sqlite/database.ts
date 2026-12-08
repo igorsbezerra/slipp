@@ -58,7 +58,8 @@ CREATE TABLE IF NOT EXISTS sales (
   discount_cents     INTEGER NOT NULL DEFAULT 0,
   total_cents        INTEGER NOT NULL,
   created_at         TEXT    NOT NULL DEFAULT (datetime('now')),
-  updated_at         TEXT
+  updated_at         TEXT,
+  paid_at            TEXT
 );
 
 CREATE TABLE IF NOT EXISTS sale_items (
@@ -90,8 +91,24 @@ export async function openDatabase({ url, authToken }: DatabaseConfig): Promise<
   }
   const db = createClient({ url, authToken: authToken || undefined });
   await db.executeMultiple(SCHEMA);
+  await addMissingColumns(db);
   await seedCompany(db);
   return db;
+}
+
+/**
+ * Brings tables created by an older version up to date: CREATE TABLE IF NOT EXISTS leaves them as they are.
+ * Only adds nullable columns, so existing rows are kept.
+ */
+async function addMissingColumns(db: Database): Promise<void> {
+  const hasPaidAt = async () => (await all<{ name: string }>(db, 'PRAGMA table_info(sales)')).some((c) => c.name === 'paid_at');
+  if (await hasPaidAt()) return;
+  try {
+    await db.execute('ALTER TABLE sales ADD COLUMN paid_at TEXT');
+  } catch (err) {
+    // Another instance starting at the same time may have added it first.
+    if (!(await hasPaidAt())) throw err;
+  }
 }
 
 /** Creates the single company row with the default issuer data; an existing row is left untouched. */

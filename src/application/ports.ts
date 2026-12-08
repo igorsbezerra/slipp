@@ -49,6 +49,8 @@ export interface SaleRepository {
   create(sale: NewSale & { id: string }): Promise<Sale>;
   /** Replaces the sale and its items atomically; undefined when the sale doesn't exist. */
   update(id: string, sale: NewSale): Promise<Sale | undefined>;
+  /** Marks as paid (keeping the first payment time) or reopens; undefined when the sale doesn't exist. */
+  setPaid(id: string, paid: boolean): Promise<Sale | undefined>;
   /** false when nothing was deleted. */
   delete(id: string): Promise<boolean>;
 }

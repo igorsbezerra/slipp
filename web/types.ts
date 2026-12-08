@@ -69,6 +69,8 @@ interface SaleHeader {
   total_cents: number;
   created_at: string;
   updated_at: string | null;
+  /** null while open; a paid sale is closed. */
+  paid_at: string | null;
 }
 
 /** GET /api/sales/:id */

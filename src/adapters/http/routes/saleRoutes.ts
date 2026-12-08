@@ -9,6 +9,8 @@ export function saleRoutes(saleService: SaleService): Router {
   r.get('/:id', async (req, res) => res.json(await saleService.getSale(parseUuid(req.params.id))));
   r.post('/', async (req, res) => res.status(201).json(await saleService.registerSale(req.body ?? {})));
   r.put('/:id', async (req, res) => res.json(await saleService.updateSale(parseUuid(req.params.id), req.body ?? {})));
+  r.put('/:id/payment', async (req, res) => res.json(await saleService.setSalePaid(parseUuid(req.params.id), true)));
+  r.delete('/:id/payment', async (req, res) => res.json(await saleService.setSalePaid(parseUuid(req.params.id), false)));
   r.delete('/:id', async (req, res) => {
     await saleService.deleteSale(parseUuid(req.params.id));
     res.status(204).end();

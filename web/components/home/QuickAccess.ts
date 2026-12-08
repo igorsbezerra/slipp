@@ -3,8 +3,7 @@ import { html } from '../../core/html.ts';
 import { Icon, type IconName } from '../Icon.ts';
 
 const SHORTCUTS: { route: string; icon: IconName; title: string; text: string; featured?: boolean }[] = [
-  { route: 'new-sale', icon: 'plus', title: 'Nova venda', text: 'Registrar venda e baixar o recibo', featured: true },
-  { route: 'sales', icon: 'receipt', title: 'Vendas', text: 'Consultar vendas e reemitir recibos' },
+  { route: 'sales', icon: 'plus', title: 'Vendas', text: 'Registrar vendas e reemitir recibos', featured: true },
   { route: 'customers', icon: 'users', title: 'Clientes', text: 'Cadastrar e consultar clientes' },
   { route: 'products', icon: 'box', title: 'Produtos', text: 'Cadastrar e editar produtos e preços' },
   { route: 'company', icon: 'building', title: 'Empresa', text: 'Dados do emitente dos recibos' },

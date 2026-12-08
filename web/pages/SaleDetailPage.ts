@@ -37,6 +37,7 @@ export class SaleDetailPage extends Component<{ router: Router }> {
       const { id } = this.state.sale;
       void withLoading(btn, () => saleApi.downloadReceipt(id).catch(showError));
     });
+    this.on<'click', HTMLButtonElement>('click', '[data-paid]', (e, btn) => void this.setPaid(btn));
     this.on<'click', HTMLButtonElement>('click', '[data-delete]', (e, btn) => void this.deleteSale(btn));
   }
 
@@ -55,6 +56,20 @@ export class SaleDetailPage extends Component<{ router: Router }> {
   setState(state: DetailState): void {
     this.state = state;
     this.render();
+  }
+
+  /** data-paid="true" closes the sale as paid; "false" reopens it. */
+  async setPaid(button: HTMLButtonElement): Promise<void> {
+    if (this.state.status !== 'ready') return;
+    const { id } = this.state.sale;
+    const paid = button.dataset.paid === 'true';
+    await withLoading(button, async () => {
+      try {
+        const sale = await actions.setSalePaid(id, paid);
+        if (this.requestedId === id) this.setState({ status: 'ready', sale });
+        showToast(paid ? `Venda nº ${sale.receipt_number} paga e encerrada com sucesso.` : `Venda nº ${sale.receipt_number} reaberta.`);
+      } catch (err) { showError(err); }
+    });
   }
 
   async deleteSale(button: HTMLButtonElement): Promise<void> {
@@ -88,12 +103,12 @@ export class SaleDetailPage extends Component<{ router: Router }> {
     return html`
       ${back}
       <div class="section-header">
-        <h1>Venda nº ${sale.receipt_number} <span class="badge">${formatBRL(sale.total_cents)}</span></h1>
+        <h1>Venda nº ${sale.receipt_number} <span class="badge">${formatBRL(sale.total_cents)}</span>${sale.paid_at ? html` <span class="badge paid">✓ Pago</span>` : ''}</h1>
         <div class="section-actions">
           <button class="btn primary icon-only" data-download data-tooltip="Download" aria-label="Baixar recibo (PDF)">${Icon('download')}</button>
           <a class="btn secondary icon-only" href="${saleApi.receiptUrl(sale.id, { inline: true })}" target="_blank" rel="noopener"
             data-tooltip="Visualizar" aria-label="Visualizar recibo">${Icon('eye')}</a>
-          <button class="btn secondary icon-only" data-go="edit-sale/${sale.id}" data-tooltip="Editar" aria-label="Editar recibo">${Icon('pencil')}</button>
+          ${sale.paid_at ? '' : html`<button class="btn secondary icon-only" data-go="edit-sale/${sale.id}" data-tooltip="Editar" aria-label="Editar recibo">${Icon('pencil')}</button>`}
         </div>
       </div>
 
@@ -128,6 +143,7 @@ export class SaleDetailPage extends Component<{ router: Router }> {
               <div><dt>Forma de pagamento</dt><dd>${sale.payment_method}</dd></div>
               <div><dt>Itens</dt><dd>${plural(sale.items.length, 'item', 'itens')}</dd></div>
               <div><dt>Registrada em</dt><dd>${formatTimestamp(sale.created_at)}</dd></div>
+              ${sale.paid_at ? html`<div><dt>Paga em</dt><dd>${formatTimestamp(sale.paid_at)}</dd></div>` : ''}
               ${sale.updated_at ? html`<div><dt>Editada em</dt><dd>${formatTimestamp(sale.updated_at)}</dd></div>` : ''}
             </dl>
           </section>
@@ -136,8 +152,11 @@ export class SaleDetailPage extends Component<{ router: Router }> {
             <div><span>Subtotal</span><span>${formatBRL(sale.subtotal_cents)}</span></div>
             <div><span>Desconto</span><span>- ${formatBRL(sale.discount_cents)}</span></div>` : ''}
             <div class="total"><span>Total</span><span>${formatBRL(sale.total_cents)}</span></div>
-            <button class="btn secondary block" data-go="new-sale">+ Nova venda</button>
-            <button class="btn danger block" data-delete>Excluir venda</button>
+            ${sale.paid_at ? '' : html`<button class="btn primary block" data-paid="true">Marcar como pago</button>`}
+            <button class="btn secondary block" data-go="sales">+ Nova venda</button>
+            ${sale.paid_at
+              ? html`<button class="btn text block" data-paid="false">Reabrir venda</button>`
+              : html`<button class="btn danger block" data-delete>Excluir venda</button>`}
           </section>
         </div>
       </div>`;

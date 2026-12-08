@@ -31,7 +31,7 @@ function setup() {
     findAll: async () => [...sales.values()].map(({ items, ...s }) => ({ ...s, item_count: items.length })),
     findById: async (id) => sales.get(id),
     create: async (sale) => {
-      const saved: Sale = { ...sale, seq: nextSeq++, created_at: '', updated_at: null };
+      const saved: Sale = { ...sale, seq: nextSeq++, created_at: '', updated_at: null, paid_at: null };
       sales.set(saved.id, saved);
       return saved;
     },
@@ -39,6 +39,13 @@ function setup() {
       const current = sales.get(id);
       if (!current) return undefined;
       const saved: Sale = { ...current, ...sale, id, updated_at: 'now' };
+      sales.set(id, saved);
+      return saved;
+    },
+    setPaid: async (id, paid) => {
+      const current = sales.get(id);
+      if (!current) return undefined;
+      const saved: Sale = { ...current, paid_at: paid ? (current.paid_at ?? 'now') : null };
       sales.set(id, saved);
       return saved;
     },

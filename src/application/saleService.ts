@@ -4,10 +4,13 @@ import { field } from '../domain/validation.ts';
 import type {
   SaleRepository, ProductRepository, CustomerRepository, CompanyRepository, ReceiptRenderer,
 } from './ports.ts';
-import { NotFoundError } from '../domain/errors.ts';
+import { ConflictError, NotFoundError } from '../domain/errors.ts';
 import { uuidv7 } from '../shared/uuid.ts';
 
 const notFound = () => new NotFoundError('Venda não encontrada.');
+const assertOpen = (sale: Sale) => {
+  if (sale.paid_at) throw new ConflictError('Venda paga está encerrada. Reabra a venda para alterá-la.');
+};
 
 /** Only the repository methods these use cases call (so test doubles stay small). */
 export interface SaleServiceDeps {
@@ -84,6 +87,7 @@ export function createSaleService({
     async updateSale(id: string, input: unknown): Promise<WithReceiptNumber<Sale>> {
       const current = await saleRepository.findById(id);
       if (!current) throw notFound();
+      assertOpen(current);
       const lookups = await loadLookups(input, {
         customerId: current.customer_id,
         productIds: new Set(current.items.map((i) => i.product_id)),
@@ -93,7 +97,17 @@ export function createSaleService({
       return withReceiptNumber(updated);
     },
 
+    /** Marks the sale as paid, which closes it, or reopens it. */
+    async setSalePaid(id: string, paid: boolean): Promise<WithReceiptNumber<Sale>> {
+      const sale = await saleRepository.setPaid(id, paid);
+      if (!sale) throw notFound();
+      return withReceiptNumber(sale);
+    },
+
     async deleteSale(id: string): Promise<void> {
+      const current = await saleRepository.findById(id);
+      if (!current) throw notFound();
+      assertOpen(current);
       if (!(await saleRepository.delete(id))) throw notFound();
     },
 

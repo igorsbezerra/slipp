@@ -74,7 +74,7 @@ export class SalesTable extends Component<SalesTableProps> {
     return html`
       <tr>
         <td class="number">${s.receipt_number}</td>
-        <td><button class="link-plain" data-go="sale/${s.id}"><strong>${s.customer_name}</strong></button><span class="sub">${formatDate(s.date)} · ${s.payment_method}</span></td>
+        <td><button class="link-plain" data-go="sale/${s.id}"><strong>${s.customer_name}</strong></button><span class="sub">${formatDate(s.date)} · ${s.payment_method}${s.paid_at ? html` <span class="badge paid">✓ Pago</span>` : ''}</span></td>
         <td class="num"><strong>${formatBRL(s.total_cents)}</strong></td>
         <td class="actions"><button class="btn secondary small icon-only" data-download="${s.id}"
           data-tooltip="Download" aria-label="Baixar recibo nº ${s.receipt_number} (PDF)">${Icon('download')}</button></td>
@@ -87,7 +87,7 @@ export class SalesTable extends Component<SalesTableProps> {
         <td class="number">${s.receipt_number}</td>
         <td>${formatDate(s.date)}</td>
         <td><button class="link-plain" data-go="sale/${s.id}"><strong>${s.customer_name}</strong></button><span class="sub">${plural(s.item_count, 'item', 'itens')}</span></td>
-        <td>${s.payment_method}</td>
+        <td>${s.payment_method}${s.paid_at ? html` <span class="badge paid">✓ Pago</span>` : ''}</td>
         <td class="num"><strong>${formatBRL(s.total_cents)}</strong></td>
         <td class="actions">
           <button class="btn secondary small icon-only" data-go="sale/${s.id}"
@@ -96,7 +96,7 @@ export class SalesTable extends Component<SalesTableProps> {
             data-tooltip="Download" aria-label="Baixar recibo nº ${s.receipt_number} (PDF)">${Icon('download')}</button>
           <a class="btn text small icon-only" href="${saleApi.receiptUrl(s.id, { inline: true })}" target="_blank" rel="noopener"
             data-tooltip="Visualizar" aria-label="Visualizar recibo nº ${s.receipt_number}">${Icon('eye')}</a>
-          <button class="btn danger small" data-delete="${s.id}" aria-label="Excluir venda ${s.receipt_number}">Excluir</button>
+          ${s.paid_at ? '' : html`<button class="btn danger small" data-delete="${s.id}" aria-label="Excluir venda ${s.receipt_number}">Excluir</button>`}
         </td>
       </tr>`;
   }

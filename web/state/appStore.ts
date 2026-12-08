@@ -82,6 +82,12 @@ export const actions = {
     return sale;
   },
 
+  async setSalePaid(id: string, paid: boolean): Promise<Sale> {
+    const sale = await saleApi.setPaid(id, paid);
+    await actions.loadSales();
+    return sale;
+  },
+
   async deleteSale(id: string): Promise<void> {
     await saleApi.remove(id);
     await Promise.all([actions.loadSales(), actions.loadCustomers()]);

@@ -17,23 +17,21 @@ import { AnalyticsPage } from './pages/AnalyticsPage.ts';
 // The router needs the pages and some pages need the router: the record is filled right after.
 const pages: Record<string, Page> = {};
 const router = createRouter({ pages, defaultRoute: 'home' });
-const salesPage = new SalesPage();
-const newSalePage = new NewSalePage({ router });
+const salesPage = new SalesPage({ router });
 
 Object.assign(pages, {
   home: new HomePage().render(),
   sales: salesPage,
-  'new-sale': newSalePage,
   'edit-sale': new NewSalePage({ router, editing: true }),
   sale: new SaleDetailPage({ router }),
   customers: new CustomersPage({
     onNewSale(customer) {
-      router.navigate('new-sale');
-      newSalePage.selectCustomer(customer.id);
+      router.navigate('sales');
+      salesPage.selectCustomer(customer.id);
     },
     onShowSales(customer) {
-      salesPage.search(customer.name);
       router.navigate('sales');
+      salesPage.search(customer.name);
     },
   }),
   analytics: new AnalyticsPage(),

@@ -299,3 +299,22 @@ test('analytics aggregate the sales of a period and compare with the previous on
   assert.equal((await request('GET', '/analytics?from=2031-05-10&to=2031-05-01')).res.status, 400);
   assert.equal((await request('GET', '/analytics')).res.status, 400);
 });
+
+test('a paid sale is closed until it is reopened', async () => {
+  const { data: c } = await request('POST', '/customers', { name: 'Paula Paga' });
+  const { data: p } = await request('POST', '/products', { name: 'Serviço', price_cents: 5000 });
+  const body = { customer_id: c.id, date: '2026-12-08', payment_method: 'PIX', items: [{ product_id: p.id, quantity: 1 }] };
+  const { data: sale } = await request('POST', '/sales', body);
+  assert.equal(sale.paid_at, null);
+
+  let r = await request('PUT', `/sales/${sale.id}/payment`);
+  assert.equal(r.res.status, 200);
+  assert.ok(r.data.paid_at);
+  assert.equal((await request('PUT', `/sales/${sale.id}`, body)).res.status, 409);
+  assert.equal((await request('DELETE', `/sales/${sale.id}`)).res.status, 409);
+
+  r = await request('DELETE', `/sales/${sale.id}/payment`);
+  assert.equal(r.data.paid_at, null);
+  assert.equal((await request('DELETE', `/sales/${sale.id}`)).res.status, 204);
+  assert.equal((await request('PUT', `/sales/${sale.id}/payment`)).res.status, 404);
+});

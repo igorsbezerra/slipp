@@ -5,7 +5,7 @@ import { CustomerTable, type CustomerTableProps } from '../components/customers/
 
 type CustomersPageProps = Pick<CustomerTableProps, 'onNewSale' | 'onShowSales'>;
 
-/** Customer register: form on the left, searchable list on the right. */
+/** Customer register: form on top, searchable list below. */
 export class CustomersPage extends Component<CustomersPageProps> {
   static override tagName = 'section';
   static override className = 'page';
@@ -31,7 +31,7 @@ export class CustomersPage extends Component<CustomersPageProps> {
           <input type="search" placeholder="Buscar por nome, CPF/CNPJ, telefone…" aria-label="Buscar clientes">
         </div>
       </div>
-      <div class="products-grid">
+      <div class="column">
         <div data-slot="form"></div>
         <div data-slot="table"></div>
       </div>`;

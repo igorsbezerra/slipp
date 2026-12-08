@@ -14,21 +14,32 @@ type Align = 'left' | 'right' | 'center' | 'justify';
 // Printed text stays in Portuguese; only identifiers are in English.
 
 const COLOR = {
-  ink: '#1f2933',
-  muted: '#5f6b7a',
-  rule: '#d9dee5',
-  stripe: '#f4f6f8',
-  accent: '#0f5f4f',
-  accentBg: '#e6f2ef',
+  ink: '#14161c',
+  muted: '#656a74',
+  rule: '#dcdde0',
+  stripe: '#f5f5f6',
+  accent: '#85600f', // logo gold, darkened to stay legible on paper
+  header: '#020308', // same black as the logo's background, so its edges don't show
+  gold: '#e8bd55',
+  silver: '#c9ccd3',
 };
 
 const MARGIN = 50;
 
+/** Company logo (dark background), printed at the left of the black header band. */
+const LOGO = {
+  file: fileURLToPath(new URL('./assets/logo.jpg', import.meta.url)),
+  width: 220,
+  height: 88, // keeps the image's 1983x793 ratio
+};
+
+const BAND_HEIGHT = 128;
+
 /** Handwritten signature printed above the signature line (font: Herr Von Muellerhoff, SIL OFL — see fonts/OFL.txt). */
 const SIGNATURE = {
-  text: 'Gran Detail',
+  text: 'Igor de Souza Bezerra',
   font: fileURLToPath(new URL('./fonts/HerrVonMuellerhoff-Regular.ttf', import.meta.url)),
-  size: 44,
+  size: 34,
   color: '#1d2b5c', // pen-blue ink
 };
 
@@ -74,35 +85,39 @@ function drawReceipt(doc: Doc, company: Company, sale: ReceiptSale, number: stri
   const L = MARGIN;
   const W = doc.page.width - MARGIN * 2;
 
-  // ── Header: issuer on the left, title and amount on the right ─────────────
+  // ── Header: black band with logo and title; issuer and amount below ───────
+  const bandTop = (BAND_HEIGHT - LOGO.height) / 2;
+  doc.rect(0, 0, doc.page.width, BAND_HEIGHT).fill(COLOR.header);
+  doc.rect(0, BAND_HEIGHT, doc.page.width, 3).fill(COLOR.gold);
+  doc.image(LOGO.file, L, bandTop, { width: LOGO.width, height: LOGO.height });
+
   const leftWidth = W * 0.58;
+  const rightX = L + leftWidth;
+  const rightWidth = W - leftWidth;
+  doc.font('Helvetica-Bold').fontSize(24).fillColor(COLOR.gold)
+    .text('RECIBO', rightX, bandTop + 24, { width: rightWidth, align: 'right', characterSpacing: 2 });
+  doc.font('Helvetica').fontSize(10).fillColor(COLOR.silver)
+    .text(`Nº ${number}`, rightX, doc.y, { width: rightWidth, align: 'right' });
+
+  const infoTop = BAND_HEIGHT + 21;
   doc.font('Helvetica-Bold').fontSize(15).fillColor(COLOR.ink)
-    .text(company.name || 'Empresa não configurada', L, MARGIN, { width: leftWidth });
+    .text(company.name || 'Empresa não configurada', L, infoTop, { width: leftWidth });
   doc.moveDown(0.2).font('Helvetica').fontSize(9).fillColor(COLOR.muted);
   const companyLines: string[] = [
     company.document && `CPF/CNPJ: ${company.document}`,
-    company.address,
     [company.phone, company.email].filter(Boolean).join('  •  '),
   ].filter((line): line is string => Boolean(line));
   for (const line of companyLines) doc.text(line, { width: leftWidth, lineGap: 1 });
   const leftBottom = doc.y;
 
-  const rightX = L + leftWidth;
-  const rightWidth = W - leftWidth;
-  doc.font('Helvetica-Bold').fontSize(24).fillColor(COLOR.accent)
-    .text('RECIBO', rightX, MARGIN - 4, { width: rightWidth, align: 'right', characterSpacing: 2 });
-  doc.font('Helvetica').fontSize(10).fillColor(COLOR.muted)
-    .text(`Nº ${number}`, rightX, doc.y, { width: rightWidth, align: 'right' });
-
   const boxW = 170;
   const boxH = 36;
   const boxX = L + W - boxW;
-  const boxY = doc.y + 8;
-  doc.roundedRect(boxX, boxY, boxW, boxH, 5).fill(COLOR.accentBg);
-  doc.font('Helvetica-Bold').fontSize(16).fillColor(COLOR.accent)
-    .text(formatBRL(sale.total_cents), boxX, boxY + 11, { width: boxW, align: 'center' });
+  doc.roundedRect(boxX, infoTop, boxW, boxH, 5).fill(COLOR.header);
+  doc.font('Helvetica-Bold').fontSize(16).fillColor(COLOR.gold)
+    .text(formatBRL(sale.total_cents), boxX, infoTop + 11, { width: boxW, align: 'center' });
 
-  let y = Math.max(leftBottom, boxY + boxH) + 18;
+  let y = Math.max(leftBottom, infoTop + boxH) + 18;
   horizontalRule(doc, y);
   y += 18;
 
@@ -132,9 +147,9 @@ function drawReceipt(doc: Doc, company: Company, sale: ReceiptSale, number: stri
   const bottomLimit = () => doc.page.height - MARGIN - 30;
 
   const tableHeader = (yy: number): number => {
-    doc.rect(L, yy, W, 22).fill(COLOR.ink);
+    doc.rect(L, yy, W, 22).fill(COLOR.header);
     let x = L;
-    doc.font('Helvetica-Bold').fontSize(9).fillColor('#ffffff');
+    doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR.gold);
     for (const col of columns) {
       doc.text(col.title.toUpperCase(), x + pad, yy + 7, { width: col.width - pad * 2, align: col.align, characterSpacing: 0.5 });
       x += col.width;
@@ -169,7 +184,7 @@ function drawReceipt(doc: Doc, company: Company, sale: ReceiptSale, number: stri
     });
     y += h;
   });
-  doc.moveTo(L, y).lineTo(L + W, y).lineWidth(0.8).strokeColor(COLOR.rule).stroke();
+  doc.moveTo(L, y).lineTo(L + W, y).lineWidth(1).strokeColor(COLOR.gold).stroke();
 
   // ── Totals ────────────────────────────────────────────────────────────────
   const totals = [['Subtotal', formatBRL(sale.subtotal_cents)]];
@@ -186,8 +201,8 @@ function drawReceipt(doc: Doc, company: Company, sale: ReceiptSale, number: stri
     y += 16;
   }
   y += 2;
-  doc.roundedRect(labelX + 40, y - 4, W - (labelX + 40 - L), 24, 4).fill(COLOR.accentBg);
-  doc.font('Helvetica-Bold').fontSize(11).fillColor(COLOR.accent)
+  doc.roundedRect(labelX + 40, y - 4, W - (labelX + 40 - L), 24, 4).fill(COLOR.header);
+  doc.font('Helvetica-Bold').fontSize(11).fillColor(COLOR.gold)
     .text('TOTAL', labelX, y + 3, { width: 140, align: 'right' })
     .text(formatBRL(sale.total_cents), L + W - 95, y + 3, { width: 95 - pad, align: 'right' });
   y += 36;
@@ -195,7 +210,9 @@ function drawReceipt(doc: Doc, company: Company, sale: ReceiptSale, number: stri
   // ── Payment details ───────────────────────────────────────────────────────
   const details = [
     ['Data da venda', formatDate(sale.date)],
-    ['Forma de pagamento', sale.payment_method],
+    ['Forma de pagamento', sale.payment_method === 'PIX' && company.document
+      ? `PIX  •  CNPJ: ${company.document}`
+      : sale.payment_method],
     sale.customer_phone && ['Telefone do cliente', sale.customer_phone],
     sale.customer_email && ['E-mail do cliente', sale.customer_email],
     sale.customer_address && ['Endereço do cliente', sale.customer_address],
@@ -210,7 +227,7 @@ function drawReceipt(doc: Doc, company: Company, sale: ReceiptSale, number: stri
     y = MARGIN;
   }
   for (const [label, value] of details) {
-    doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR.muted).text(label.toUpperCase(), L, y + 1, { width: 125 });
+    doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR.accent).text(label.toUpperCase(), L, y + 1, { width: 125 });
     doc.font('Helvetica').fontSize(10).fillColor(COLOR.ink).text(value, L + 130, y, { width: W - 130 });
     y = doc.y + 6;
   }
@@ -238,17 +255,14 @@ function drawReceipt(doc: Doc, company: Company, sale: ReceiptSale, number: stri
   }
 }
 
-/** Writes the handwritten signature slightly tilted, resting on the signature line at lineY. */
+/** Writes the handwritten signature level, resting on the signature line at lineY. */
 function drawSignature(doc: Doc, x: number, lineY: number, width: number): void {
-  doc.save();
-  doc.rotate(-4, { origin: [x + width / 2, lineY] });
   doc.font(SIGNATURE.font).fontSize(SIGNATURE.size).fillColor(SIGNATURE.color)
-    .text(SIGNATURE.text, x, lineY - SIGNATURE.size * 0.95, { width, align: 'center', lineBreak: false });
-  doc.restore();
+    .text(SIGNATURE.text, x, lineY - SIGNATURE.size * 1.15, { width, align: 'center', lineBreak: false });
 }
 
 function horizontalRule(doc: Doc, y: number): void {
-  doc.moveTo(MARGIN, y).lineTo(doc.page.width - MARGIN, y).lineWidth(0.8).strokeColor(COLOR.rule).stroke();
+  doc.moveTo(MARGIN, y).lineTo(doc.page.width - MARGIN, y).lineWidth(0.8).strokeColor(COLOR.gold).stroke();
 }
 
 function drawFooters(doc: Doc, number: string, issuedAt: Date): void {
@@ -262,7 +276,7 @@ function drawFooters(doc: Doc, number: string, issuedAt: Date): void {
     doc.page.margins.bottom = 0; // allows writing in the footer without adding a page
     const y = doc.page.height - MARGIN + 10;
     const W = doc.page.width - MARGIN * 2;
-    doc.moveTo(MARGIN, y - 8).lineTo(MARGIN + W, y - 8).lineWidth(0.5).strokeColor(COLOR.rule).stroke();
+    doc.moveTo(MARGIN, y - 8).lineTo(MARGIN + W, y - 8).lineWidth(0.5).strokeColor(COLOR.gold).stroke();
     doc.font('Helvetica').fontSize(8).fillColor(COLOR.muted)
       .text(`Recibo nº ${number}  •  Emitido em ${issued}`, MARGIN, y, { width: W, align: 'left', lineBreak: false })
       .text(`Página ${i - start + 1} de ${count}`, MARGIN, y, { width: W, align: 'right', lineBreak: false });

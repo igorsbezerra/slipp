@@ -25,7 +25,9 @@ cpSync(path.join(root, 'public'), path.join(out, 'static'), { recursive: true })
 
 // Backend compiled to JavaScript, plus the files it reads at runtime.
 execFileSync(path.join(root, 'node_modules', '.bin', 'tsc'), ['-p', path.join(root, 'tsconfig.vercel.json')], { stdio: 'inherit' });
-cpSync(path.join(root, 'src', 'adapters', 'pdf', 'fonts'), path.join(fn, 'src', 'adapters', 'pdf', 'fonts'), { recursive: true });
+for (const dir of ['assets', 'fonts']) {
+  cpSync(path.join(root, 'src', 'adapters', 'pdf', dir), path.join(fn, 'src', 'adapters', 'pdf', dir), { recursive: true });
+}
 const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 writeJson(path.join(fn, 'package.json'), { name: pkg.name, private: true, type: 'module', dependencies: pkg.dependencies });
 

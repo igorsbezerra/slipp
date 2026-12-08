@@ -7,7 +7,7 @@ import type { SaleRepository } from '../../application/ports.ts';
 // (it only feeds the receipt number).
 const COLUMNS = `s.uuid AS id, s.id AS seq, s.customer_id, s.customer_name, s.customer_document, s.customer_phone,
   s.customer_email, s.customer_address, s.date, s.payment_method, s.notes, s.subtotal_cents, s.discount_cents,
-  s.total_cents, s.created_at, s.updated_at`;
+  s.total_cents, s.created_at, s.updated_at, s.paid_at`;
 
 const LIST = `
   SELECT ${COLUMNS}, COUNT(i.id) AS item_count
@@ -74,6 +74,14 @@ export function createSqliteSaleRepository(db: Database): SaleRepository {
         ...itemStatements(id, s.items),
       ], 'write');
       return updated.rowsAffected > 0 ? findById(id) : undefined;
+    },
+
+    async setPaid(id, paid) {
+      await db.execute({
+        sql: `UPDATE sales SET paid_at = CASE WHEN ? THEN COALESCE(paid_at, datetime('now')) END WHERE uuid = ?`,
+        args: [paid ? 1 : 0, id],
+      });
+      return findById(id);
     },
 
     async delete(id) {

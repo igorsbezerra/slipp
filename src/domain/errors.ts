@@ -12,3 +12,6 @@ export class ValidationError extends DomainError {}
 
 /** The requested entity does not exist. */
 export class NotFoundError extends DomainError {}
+
+/** The entity's current state doesn't allow the operation. */
+export class ConflictError extends DomainError {}

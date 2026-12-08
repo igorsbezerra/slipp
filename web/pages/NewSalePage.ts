@@ -23,7 +23,7 @@ type PickedCustomer = Pick<Customer, 'id' | 'name' | 'document' | 'phone' | 'ema
 const DEFAULT_PAYMENT_METHOD = 'PIX';
 
 /**
- * Sale form. Registers a new sale (route #new-sale) or, with props.editing,
+ * Sale form. Registers a new sale (top of the Vendas screen) or, with props.editing,
  * edits an existing one and therefore its receipt (route #edit-sale/<uuid>).
  */
 export class NewSalePage extends Component<NewSalePageProps> {
@@ -79,7 +79,7 @@ export class NewSalePage extends Component<NewSalePageProps> {
       : html`<div class="section-header"><h1>Nova venda</h1></div>`;
     return html`
       ${header}
-      <form class="sale-grid" novalidate>
+      <form novalidate>
         <div class="column">
           <fieldset class="card">
             <legend>Cliente</legend>
@@ -93,7 +93,7 @@ export class NewSalePage extends Component<NewSalePageProps> {
           <div data-slot="items"></div>
         </div>
 
-        <div class="column sidebar">
+        <div class="column">
           <fieldset class="card">
             <legend>Pagamento</legend>
             <div class="fields">
@@ -133,6 +133,7 @@ export class NewSalePage extends Component<NewSalePageProps> {
     try {
       const sale = await actions.getSale(requested);
       if (this.requestedId !== requested) return;
+      if (sale.paid_at) return this.setStatus('Venda paga está encerrada. Reabra a venda para editá-la.');
       this.sale = sale;
       this.fillForm(sale);
       this.setStatus(null);

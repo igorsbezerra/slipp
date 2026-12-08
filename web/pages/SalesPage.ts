@@ -1,34 +1,48 @@
 import { Component } from '../core/Component.ts';
 import { html } from '../core/html.ts';
 import { SalesTable } from '../components/sales/SalesTable.ts';
+import { NewSalePage } from './NewSalePage.ts';
+import type { Router } from '../core/router.ts';
 
-/** All sales with search. */
-export class SalesPage extends Component {
+/** Sales screen: the new sale form on top, all sales with search below. */
+export class SalesPage extends Component<{ router: Router }> {
   static override tagName = 'section';
   static override className = 'page';
 
-  readonly table = new SalesTable({ variant: 'full' }).render();
+  private readonly form: NewSalePage;
+  private readonly table = new SalesTable({ variant: 'full' }).render();
 
-  constructor() {
-    super();
-    this.children = { table: this.table };
+  constructor(props: { router: Router }) {
+    super(props);
+    this.form = new NewSalePage(props);
+    this.children = { form: this.form, table: this.table };
     this.render();
     this.on<'input', HTMLInputElement>('input', '[type="search"]', (e, input) => this.table.setFilter(input.value));
   }
 
-  /** Shows the sales filtered by a term (e.g. a customer's name). */
+  onShow(): void {
+    this.form.onShow();
+  }
+
+  /** Preselects a customer in the form. */
+  selectCustomer(id: number): void {
+    this.form.selectCustomer(id);
+  }
+
+  /** Shows the sales filtered by a term (e.g. a customer's name), scrolling down to the list. */
   search(term: string): void {
     this.$<HTMLInputElement>('[type="search"]').value = term;
     this.table.setFilter(term);
+    this.$('[data-list]').scrollIntoView();
   }
 
   override template() {
     return html`
-      <div class="section-header">
-        <h1>Vendas</h1>
+      <div data-slot="form"></div>
+      <div class="section-header list-header" data-list>
+        <h2>Vendas registradas</h2>
         <div class="section-actions">
           <input type="search" placeholder="Buscar por cliente ou nº…" aria-label="Buscar vendas">
-          <button class="btn primary" data-go="new-sale">+ Nova venda</button>
         </div>
       </div>
       <div data-slot="table"></div>`;

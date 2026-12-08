@@ -32,7 +32,7 @@ O projeto já está pronto para deploy pela Vercel conectada ao repositório (Gi
 Como funciona: `npm run build:vercel` (`scripts/build-vercel.ts`) gera `.vercel/output/` no formato Build Output API v3, que a Vercel publica como está:
 
 - `static/`: cópia de `public/` (HTML, CSS e o JS compilado), servida pela CDN.
-- `functions/api.func/`: o backend compilado para JavaScript (`tsconfig.vercel.json`), com as dependências de produção e a fonte da assinatura. Atende todas as rotas `/api/*` pelo `src/handler.ts`, que monta o mesmo app Express do `src/server.ts`, sem `app.listen`, e reaproveita a conexão com o banco entre requisições.
+- `functions/api.func/`: o backend compilado para JavaScript (`tsconfig.vercel.json`), com as dependências de produção, o logo e a fonte da assinatura. Atende todas as rotas `/api/*` pelo `src/handler.ts`, que monta o mesmo app Express do `src/server.ts`, sem `app.listen`, e reaproveita a conexão com o banco entre requisições.
 
 Na Vercel o disco é somente leitura, então o app se recusa a iniciar sem `TURSO_DATABASE_URL` (as rotas `/api` respondem 500 com essa mensagem no log da função). Para testar a saída localmente: `npm run build && npm run build:vercel`.
 
@@ -63,15 +63,16 @@ turso db tokens create slipp     # → TURSO_AUTH_TOKEN
 
 ## Uso
 
-1. **Início** — tela inicial com acesso rápido (Nova venda, Vendas, Clientes, Produtos, Empresa), resumo de vendas do dia/mês e últimas vendas. Enquanto faltar empresa, produtos ou clientes, mostra os primeiros passos.
-2. **Empresa** — nome, CPF/CNPJ, endereço, cidade, telefone e e-mail do emitente. Esses dados aparecem no cabeçalho e na assinatura do recibo. Um banco novo já nasce com os dados da Gran Detail Revitalização e Higienização LTDA. (definidos em `DEFAULT_COMPANY`, `src/domain/company.ts`); o e-mail fica em branco para completar.
+1. **Início** — tela inicial com acesso rápido (Vendas, Clientes, Produtos, Empresa), resumo de vendas do dia/mês e últimas vendas. Enquanto faltar empresa, produtos ou clientes, mostra os primeiros passos.
+2. **Empresa** — nome, CPF/CNPJ, endereço, cidade, telefone e e-mail do emitente. Esses dados aparecem no cabeçalho e na assinatura do recibo (o endereço não é impresso); nas vendas pagas por PIX, o CPF/CNPJ aparece também ao lado da forma de pagamento. Um banco novo já nasce com os dados da Gran Detail Revitalização e Higienização LTDA. (definidos em `DEFAULT_COMPANY`, `src/domain/company.ts`); o e-mail fica em branco para completar.
 3. **Produtos** — cadastre os produtos com preço. Excluir um produto apenas o oculta; vendas antigas não são alteradas.
 4. **Clientes** — cadastre nome, CPF/CNPJ, telefone, e-mail e endereço. A lista tem busca (nome, documento, telefone ou e-mail) e mostra o total comprado por cliente, com atalhos para **Nova venda** e para as vendas do cliente. Excluir apenas oculta o cliente.
-5. **Nova venda** — selecione o cliente cadastrado, adicione itens (o preço vem do cadastro e pode ser ajustado), desconto e forma de pagamento.
+5. **Vendas** — no topo da tela fica o formulário de nova venda: selecione o cliente cadastrado, adicione itens (o preço vem do cadastro e pode ser ajustado), desconto e forma de pagamento.
    Clique em **Salvar venda**: você é levado à tela de detalhes da venda.
 6. **Detalhes da venda** (`#sale/<uuid>`) — cliente, itens, totais, data, pagamento e observações, com botões **Baixar recibo (PDF)**, **Visualizar**, **Editar recibo** e excluir.
    **Editar recibo** (`#edit-sale/<uuid>`) abre o formulário preenchido com a venda: é possível trocar cliente, itens, preços, desconto, data, pagamento e observações. O número do recibo é mantido, os totais são recalculados e os dados do cliente são copiados de novo do cadastro. Cliente e produtos da própria venda continuam selecionáveis mesmo se tiverem sido excluídos depois.
-7. **Vendas** — lista todas as vendas, com botões para **Detalhes**, **Baixar PDF**, **Visualizar** no navegador ou excluir.
+   **Marcar como pago** encerra a venda: ela ganha o selo **Pago** e não pode ser editada nem excluída até ser reaberta em **Reabrir venda**.
+7. **Vendas registradas** — abaixo do formulário, na mesma tela, a lista de todas as vendas, com botões para **Detalhes**, **Baixar PDF**, **Visualizar** no navegador ou excluir.
 
 Os dados do cliente são copiados para a venda no momento do registro: editar ou excluir o cliente depois não altera recibos já emitidos.
 
@@ -92,6 +93,7 @@ Código (identificadores, banco, rotas, campos JSON, comentários e testes) em *
 | GET/PUT/DELETE | `/api/products/:id` | Consultar / editar / excluir |
 | GET/POST | `/api/customers` | Listar com totais de compras (`?q=` filtra por nome, documento, telefone ou e-mail) / criar |
 | GET/PUT/DELETE | `/api/customers/:id` | Consultar / editar / excluir |
+| PUT/DELETE | `/api/sales/:id/payment` | Marcar como paga (encerra) / reabrir |
 | GET/POST | `/api/sales` | Listar / registrar venda (`customer_id` obrigatório) |
 | GET/PUT/DELETE | `/api/sales/:id` (UUID) | Consultar (com itens) / editar (mesmo corpo do POST; mantém o número do recibo) / excluir |
 | GET | `/api/sales/:id/receipt` (UUID) | Baixa o PDF (`?inline=1` abre no navegador) |

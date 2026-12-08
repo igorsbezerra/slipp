@@ -49,6 +49,7 @@ export const saleApi = {
   create: (sale: SaleInput) => request<Sale>('/sales', { method: 'POST', body: sale }),
   update: (id: string, sale: SaleInput) => request<Sale>(`/sales/${id}`, { method: 'PUT', body: sale }),
   remove: (id: string) => request<void>(`/sales/${id}`, { method: 'DELETE' }),
+  setPaid: (id: string, paid: boolean) => request<Sale>(`/sales/${id}/payment`, { method: paid ? 'PUT' : 'DELETE' }),
   paymentMethods: () => request<string[]>('/payment-methods'),
   receiptUrl: (id: string, { inline = false } = {}): string => `/api/sales/${id}/receipt${inline ? '?inline=1' : ''}`,
 
