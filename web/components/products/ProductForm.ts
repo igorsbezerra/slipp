@@ -29,8 +29,8 @@ export class ProductForm extends Component {
     return html`
       <h2 data-title>Novo produto</h2>
       <div class="fields">
-        <label class="wide">Nome *<input name="name" required maxlength="200"></label>
-        <label class="wide">Preço (R$) *<input name="price" required inputmode="decimal" placeholder="0,00"></label>
+        <label>Nome *<input name="name" required maxlength="200"></label>
+        <label>Preço (R$) *<input name="price" required inputmode="decimal" placeholder="0,00"></label>
         <label class="wide">Descrição<textarea name="description" rows="3" maxlength="1000"></textarea></label>
       </div>
       <div class="buttons">

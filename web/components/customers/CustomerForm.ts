@@ -30,10 +30,10 @@ export class CustomerForm extends Component {
     return html`
       <h2 data-title>Novo cliente</h2>
       <div class="fields">
-        <label class="wide">Nome *<input name="name" required maxlength="200"></label>
+        <label>Nome *<input name="name" required maxlength="200"></label>
         <label>CPF/CNPJ<input name="document" maxlength="30"></label>
         <label>Telefone<input name="phone" maxlength="30"></label>
-        <label class="wide">E-mail<input name="email" type="email" maxlength="200"></label>
+        <label>E-mail<input name="email" type="email" maxlength="200"></label>
         <label class="wide">Endereço<input name="address" maxlength="300"></label>
       </div>
       <div class="buttons">

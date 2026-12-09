@@ -27,8 +27,7 @@ export interface ItemRow {
  * Rows are managed imperatively so typing is never interrupted by a re-render.
  */
 export class SaleItemsEditor extends Component<{ onChange: () => void }> {
-  static override tagName = 'fieldset';
-  static override className = 'card';
+  static override className = 'sale-items';
 
   /** Products of an edited sale that are no longer in the catalog. */
   private extraProducts: CatalogProduct[] = [];
@@ -46,7 +45,7 @@ export class SaleItemsEditor extends Component<{ onChange: () => void }> {
 
   override template() {
     return html`
-      <legend>Itens</legend>
+      <h3 class="sale-section">Produtos</h3>
       <table class="table items">
         <thead><tr><th>Produto</th><th class="qty">Qtd.</th><th class="price">Valor unit.</th><th class="num">Subtotal</th><th></th></tr></thead>
         <tbody></tbody>

@@ -82,26 +82,25 @@ export class NewSalePage extends Component<NewSalePageProps> {
       <form novalidate>
         <div class="column">
           <fieldset class="card">
-            <legend>Cliente</legend>
+            <legend>Venda</legend>
+            <h3 class="sale-section">Cliente</h3>
             <div class="customer-picker">
               <label>Cliente *<span data-customer-slot></span></label>
               <button type="button" class="btn secondary" data-go="customers">+ Novo cliente</button>
             </div>
             <dl class="customer-details" data-customer-details hidden></dl>
             <p class="empty" data-no-customers hidden>Cadastre um cliente antes de registrar uma venda.</p>
-          </fieldset>
-          <div data-slot="items"></div>
-        </div>
 
-        <div class="column">
-          <fieldset class="card">
-            <legend>Pagamento</legend>
+            <div data-slot="items"></div>
+
+            <h3 class="sale-section">Pagamento</h3>
             <div class="fields">
               <label>Data *<input name="date" type="date" required></label>
               <label>Forma de pagamento *<select name="payment_method" required></select></label>
             </div>
+
+            <div data-slot="summary"></div>
           </fieldset>
-          <div data-slot="summary"></div>
           ${this.editing ? html`<button type="button" class="btn secondary block" data-cancel>Cancelar</button>` : ''}
         </div>
       </form>`;

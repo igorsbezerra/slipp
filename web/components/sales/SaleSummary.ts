@@ -5,7 +5,7 @@ import { setLoading } from '../../core/loading.ts';
 
 /** Total box with the submit button. Call update() to refresh values. */
 export class SaleSummary extends Component<{ submitLabel?: string }> {
-  static override className = 'card summary';
+  static override className = 'summary sale-total';
 
   /** In cents. */
   values = { total: 0 };
