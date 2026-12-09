@@ -81,24 +81,19 @@ export class NewSalePage extends Component<NewSalePageProps> {
       ${header}
       <form novalidate>
         <div class="column">
-          <fieldset class="card">
-            <legend>Venda</legend>
-            <h3 class="sale-section">Cliente</h3>
-            <div class="customer-picker">
-              <label>Cliente *<span data-customer-slot></span></label>
-              <button type="button" class="btn secondary" data-go="customers">+ Novo cliente</button>
+          <fieldset class="card sale-card">
+            <legend class="sr-only">Venda</legend>
+            <div class="sale-head">
+              <div class="customer-picker">
+                <label>Cliente *<span data-customer-slot></span></label>
+              </div>
+              <label>Data *<input name="date" type="date" required></label>
+              <label>Pagamento *<select name="payment_method" required></select></label>
+              <dl class="customer-details" data-customer-details hidden></dl>
+              <p class="empty" data-no-customers hidden>Cadastre um cliente antes de registrar uma venda.</p>
             </div>
-            <dl class="customer-details" data-customer-details hidden></dl>
-            <p class="empty" data-no-customers hidden>Cadastre um cliente antes de registrar uma venda.</p>
 
             <div data-slot="items"></div>
-
-            <h3 class="sale-section">Pagamento</h3>
-            <div class="fields">
-              <label>Data *<input name="date" type="date" required></label>
-              <label>Forma de pagamento *<select name="payment_method" required></select></label>
-            </div>
-
             <div data-slot="summary"></div>
           </fieldset>
           ${this.editing ? html`<button type="button" class="btn secondary block" data-cancel>Cancelar</button>` : ''}

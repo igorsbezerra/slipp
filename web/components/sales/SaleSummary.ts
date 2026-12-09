@@ -31,6 +31,6 @@ export class SaleSummary extends Component<{ submitLabel?: string }> {
   override template() {
     return html`
       <div class="total"><span>Total</span><span>${formatBRL(this.values.total)}</span></div>
-      <button type="submit" class="btn primary block">${this.props.submitLabel ?? 'Salvar venda'}</button>`;
+      <button type="submit" class="btn primary">${this.props.submitLabel ?? 'Salvar venda'}</button>`;
   }
 }

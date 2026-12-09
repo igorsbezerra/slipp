@@ -45,7 +45,6 @@ export class SaleItemsEditor extends Component<{ onChange: () => void }> {
 
   override template() {
     return html`
-      <h3 class="sale-section">Produtos</h3>
       <table class="table items">
         <thead><tr><th>Produto</th><th class="qty">Qtd.</th><th class="price">Valor unit.</th><th class="num">Subtotal</th><th></th></tr></thead>
         <tbody></tbody>

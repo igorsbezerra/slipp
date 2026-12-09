@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { companyRoutes } from './routes/companyRoutes.ts';
 import { productRoutes } from './routes/productRoutes.ts';
@@ -28,8 +29,31 @@ export function createHttpApp(
   app.get('/api/payment-methods', (req, res) => res.json(saleService.listPaymentMethods()));
   app.use('/api', apiNotFound);
 
+  if (process.env.DEV_RELOAD === '1' && process.env.NODE_ENV !== 'production') devReload(app);
   app.use(express.static(PUBLIC_DIR));
   app.use(errorHandler);
 
   return app;
+}
+
+const RELOAD_SCRIPT = `<script>(() => {
+  let down = false;
+  const events = new EventSource('/__dev/reload');
+  events.onerror = () => { down = true; };
+  events.onopen = () => { if (down) location.reload(); };
+})();</script>`;
+
+/**
+ * Dev only: the page keeps an event stream open to the server. When the server restarts
+ * (node --watch after a change in src/ or public/) the stream drops, reconnects and the page reloads.
+ */
+function devReload(app: express.Express): void {
+  app.get('/__dev/reload', (req, res) => {
+    res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    res.write('retry: 300\n\n');
+  });
+  app.get(['/', '/index.html'], (req, res) => {
+    const page = readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
+    res.type('html').send(page.replace('</body>', `${RELOAD_SCRIPT}</body>`));
+  });
 }
