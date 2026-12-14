@@ -111,17 +111,28 @@ export function createSale(input: unknown, { findActiveProduct, findActiveCustom
   };
 }
 
-/** Builds one line item. When no unit price is given, the catalog price is used. */
+/**
+ * Builds one line item. With a product_id it is a catalog item (the catalog price is used when no unit price is
+ * given). Without one it is a free-text item (e.g. a service): description and unit price are required.
+ */
 function createSaleItem(raw: unknown, n: number, findActiveProduct: SaleLookups['findActiveProduct']): SaleItem {
-  const productId = integer(field(raw, 'product_id'), `produto do item ${n}`, { min: 1 });
-  const product = findActiveProduct(productId);
-  if (!product) throw new ValidationError(`Produto do item ${n} não encontrado.`);
-
+  const rawProduct = field(raw, 'product_id');
   const quantity = integer(field(raw, 'quantity'), `quantidade do item ${n}`, { min: 1, max: 1_000_000 });
   const rawPrice = field(raw, 'unit_price_cents');
-  const unitPrice = rawPrice == null
-    ? product.price_cents
-    : integer(rawPrice, `preço do item ${n}`, { min: 0, max: MAX_AMOUNT_CENTS });
+  const priceOf = (fallback?: number) => (rawPrice == null && fallback !== undefined
+    ? fallback
+    : integer(rawPrice, `preço do item ${n}`, { min: 0, max: MAX_AMOUNT_CENTS }));
+
+  if (rawProduct == null || rawProduct === '') {
+    const description = text(field(raw, 'description'), `descrição do item ${n}`, { required: true, max: 200 });
+    const unitPrice = priceOf();
+    return { product_id: null, description, quantity, unit_price_cents: unitPrice, subtotal_cents: quantity * unitPrice };
+  }
+
+  const productId = integer(rawProduct, `produto do item ${n}`, { min: 1 });
+  const product = findActiveProduct(productId);
+  if (!product) throw new ValidationError(`Produto do item ${n} não encontrado.`);
+  const unitPrice = priceOf(product.price_cents);
 
   return {
     product_id: product.id,
