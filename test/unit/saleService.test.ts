@@ -114,6 +114,18 @@ test('receipt numbers start at 487259 and step by 13', async () => {
   assert.deepEqual((await service.listSales()).map((s) => s.receipt_number), numbers);
 });
 
+test('registers a free-text item (service) without a product', async () => {
+  const { service } = setup();
+  const sale = await service.registerSale(input({
+    items: [{ description: '  Instalação  ', quantity: 2, unit_price_cents: 10000 }],
+  }));
+  assert.deepEqual(sale.items[0], {
+    product_id: null, description: 'Instalação', quantity: 2, unit_price_cents: 10000, subtotal_cents: 20000,
+  });
+  await assert.rejects(service.registerSale(input({ items: [{ quantity: 1, unit_price_cents: 100 }] })), ValidationError);
+  await assert.rejects(service.registerSale(input({ items: [{ description: 'X', quantity: 1 }] })), ValidationError);
+});
+
 test('rejects inactive products', async () => {
   const { service } = setup();
   await assert.rejects(service.registerSale(input({ items: [{ product_id: 2, quantity: 1 }] })), ValidationError);

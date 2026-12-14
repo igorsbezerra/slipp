@@ -223,7 +223,8 @@ export class NewSalePage extends Component<NewSalePageProps> {
     if (!this.dateInput.value) return 'Informe a data da venda.';
     if (!items.length) return 'Adicione pelo menos um item.';
     for (const [i, it] of items.entries()) {
-      if (!it.product_id) return `Selecione o produto do item ${i + 1}.`;
+      if (it.kind === 'product' && !it.product_id) return `Selecione o produto do item ${i + 1}.`;
+      if (it.kind === 'service' && !it.description) return `Informe a descrição do item ${i + 1}.`;
       if (!Number.isInteger(it.quantity) || it.quantity < 1) return `Quantidade inválida no item ${i + 1}.`;
       if (Number.isNaN(it.price)) return `Valor unitário inválido no item ${i + 1}.`;
     }
@@ -241,7 +242,11 @@ export class NewSalePage extends Component<NewSalePageProps> {
       customer_id: Number(this.customerPicker.value),
       date: this.dateInput.value,
       payment_method: this.paymentSelect.value,
-      items: items.map((it) => ({ product_id: it.product_id, quantity: it.quantity, unit_price_cents: it.price })),
+      items: items.map((it) => ({
+        ...(it.kind === 'service' ? { description: it.description } : { product_id: it.product_id }),
+        quantity: it.quantity,
+        unit_price_cents: it.price,
+      })),
     };
 
     this.summary.setBusy(true);

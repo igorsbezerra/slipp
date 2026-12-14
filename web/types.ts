@@ -88,7 +88,8 @@ export interface SaleInput {
   customer_id: number;
   date: string;
   payment_method: string;
-  items: { product_id: number; quantity: number; unit_price_cents: number }[];
+  /** Without product_id the item is free text (a service) and description is required. */
+  items: { product_id?: number; description?: string; quantity: number; unit_price_cents: number }[];
 }
 
 export interface Period {

@@ -17,7 +17,10 @@ function cell<T extends Element = HTMLInputElement>(tr: HTMLTableRowElement, sel
 
 /** A row as typed: price in cents, NaN when it can't be parsed. */
 export interface ItemRow {
+  /** 'product': picked from the catalog. 'service': free-text description. */
+  kind: 'product' | 'service';
   product_id: number;
+  description: string;
   quantity: number;
   price: number;
 }
@@ -39,18 +42,20 @@ export class SaleItemsEditor extends Component<{ onChange: () => void }> {
     this.render();
 
     this.on('click', '[data-add-item]', () => this.addItem());
+    this.on('click', '[data-add-service]', () => this.addItem(undefined, true));
     this.on('click', '[data-remove-item]', (e, btn) => { btn.closest('tr')?.remove(); this.changed(); });
-    this.on('input', 'input.qty, input.price', () => this.changed());
+    this.on('input', 'input.qty, input.price, input.desc', () => this.changed());
   }
 
   override template() {
     return html`
       <table class="table items">
-        <thead><tr><th>Produto</th><th class="qty">Qtd.</th><th class="price">Valor unit.</th><th class="num">Subtotal</th><th></th></tr></thead>
+        <thead><tr><th>Produto / serviço</th><th class="qty">Qtd.</th><th class="price">Valor unit.</th><th class="num">Subtotal</th><th></th></tr></thead>
         <tbody></tbody>
       </table>
-      <p class="empty" data-no-products hidden>Cadastre produtos antes de registrar uma venda.</p>
-      <button type="button" class="btn secondary" data-add-item>+ Adicionar item</button>`;
+      <p class="empty" data-no-products hidden>Nenhum produto cadastrado: adicione um serviço com texto livre.</p>
+      <button type="button" class="btn secondary" data-add-item>+ Adicionar produto</button>
+      <button type="button" class="btn secondary" data-add-service>+ Adicionar serviço (texto livre)</button>`;
   }
 
   get tbody(): HTMLTableSectionElement {
@@ -83,8 +88,10 @@ export class SaleItemsEditor extends Component<{ onChange: () => void }> {
   }
 
   /** Appends a row, optionally prefilled with a saved item. */
-  addItem(item?: SaleItem): void {
+  addItem(item?: SaleItem, service = false): void {
+    const isService = service || (item != null && item.product_id == null);
     const tr = document.createElement('tr');
+    tr.dataset.kind = isService ? 'service' : 'product';
     tr.innerHTML = unwrap(html`
       <td data-product></td>
       <td><input class="qty" type="number" min="1" step="1" value="${item?.quantity ?? 1}" aria-label="Quantidade"></td>
@@ -92,8 +99,17 @@ export class SaleItemsEditor extends Component<{ onChange: () => void }> {
         value="${item ? centsToInput(item.unit_price_cents) : ''}"></td>
       <td class="num subtotal">${formatBRL(0)}</td>
       <td><button type="button" class="btn danger small" data-remove-item data-tooltip="Remover item" aria-label="Remover item">✕</button></td>`);
+    const slot = cell<HTMLTableCellElement>(tr, '[data-product]');
+    if (isService) {
+      slot.innerHTML = unwrap(html`<input class="desc" type="text" maxlength="200" placeholder="Descreva o serviço prestado…"
+        aria-label="Descrição do serviço" value="${item?.description ?? ''}">`);
+      this.tbody.append(tr);
+      this.changed();
+      if (!item) cell(tr, '.desc').focus();
+      return;
+    }
     const picker = this.createPicker(tr);
-    cell<HTMLTableCellElement>(tr, '[data-product]').append(picker.el);
+    slot.append(picker.el);
     if (item) picker.value = item.product_id;
     this.tbody.append(tr);
     this.changed();
@@ -115,19 +131,20 @@ export class SaleItemsEditor extends Component<{ onChange: () => void }> {
     this.refresh();
   }
 
-  /** Syncs product options with the catalog and adds a first row if empty. */
+  /** Syncs product options with the catalog. The list starts empty: rows are added by the user. */
   refresh(): void {
     const products = this.catalog();
     this.$('[data-no-products]').hidden = products.length > 0;
     this.$('[data-add-item]').hidden = products.length === 0;
     for (const tr of this.tbody.rows) this.pickers.get(tr)?.refresh();
-    if (!this.tbody.children.length && products.length) this.addItem();
     this.changed();
   }
 
   readItems(): ItemRow[] {
     return [...this.tbody.rows].map((tr) => ({
+      kind: tr.dataset.kind === 'service' ? 'service' : 'product',
       product_id: Number(this.pickers.get(tr)?.value),
+      description: tr.dataset.kind === 'service' ? cell(tr, '.desc').value.trim() : '',
       quantity: Number(cell(tr, '.qty').value),
       price: parseBRL(cell(tr, '.price').value),
     }));
