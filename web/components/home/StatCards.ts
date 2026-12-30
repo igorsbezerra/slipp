@@ -2,9 +2,10 @@ import { Component } from '../../core/Component.ts';
 import { html } from '../../core/html.ts';
 import { formatBRL, plural, today } from '../../core/format.ts';
 import { store } from '../../state/appStore.ts';
-import type { SaleListing } from '../../types.ts';
+import type { TimelinePoint } from '../../types.ts';
 
-const sumTotals = (sales: SaleListing[]): number => sales.reduce((acc, s) => acc + s.total_cents, 0);
+const revenue = (points: TimelinePoint[]): number => points.reduce((acc, p) => acc + p.revenue_cents, 0);
+const saleCount = (points: TimelinePoint[]): string => plural(points.reduce((acc, p) => acc + p.sale_count, 0), 'venda', 'vendas');
 
 /** Summary figures: sales today, revenue this month, active products. */
 export class StatCards extends Component {
@@ -16,15 +17,13 @@ export class StatCards extends Component {
   }
 
   override template() {
-    const { sales, products } = store.getState();
+    const { monthSales, products } = store.getState();
     const day = today();
-    const month = day.slice(0, 7);
-    const todaySales = sales.filter((s) => s.date === day);
-    const monthSales = sales.filter((s) => s.date.startsWith(month));
+    const todaySales = monthSales.filter((p) => p.key === day);
 
     const cards = [
-      { label: 'Vendas hoje', value: formatBRL(sumTotals(todaySales)), note: plural(todaySales.length, 'venda', 'vendas') },
-      { label: 'Faturado no mês', value: formatBRL(sumTotals(monthSales)), note: plural(monthSales.length, 'venda', 'vendas') },
+      { label: 'Vendas hoje', value: formatBRL(revenue(todaySales)), note: saleCount(todaySales) },
+      { label: 'Faturado no mês', value: formatBRL(revenue(monthSales)), note: saleCount(monthSales) },
       { label: 'Produtos ativos', value: products.length, note: 'no catálogo' },
     ];
     return cards.map((c) => html`

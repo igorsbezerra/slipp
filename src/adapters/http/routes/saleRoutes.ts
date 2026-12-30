@@ -1,11 +1,14 @@
 import { Router } from 'express';
 import type { SaleService } from '../../../application/saleService.ts';
-import { parseUuid } from '../params.ts';
+import { pageInput, parseUuid } from '../params.ts';
 
 export function saleRoutes(saleService: SaleService): Router {
   const r = Router();
 
-  r.get('/', async (req, res) => res.json(await saleService.listSales()));
+  r.get('/', async (req, res) => {
+    const page = pageInput(req.query);
+    res.json(page ? await saleService.listSalesPage(page) : await saleService.listSales());
+  });
   r.get('/:id', async (req, res) => res.json(await saleService.getSale(parseUuid(req.params.id))));
   r.post('/', async (req, res) => res.status(201).json(await saleService.registerSale(req.body ?? {})));
   r.put('/:id', async (req, res) => res.json(await saleService.updateSale(parseUuid(req.params.id), req.body ?? {})));

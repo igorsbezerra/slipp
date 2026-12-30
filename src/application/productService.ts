@@ -1,5 +1,6 @@
 import { createProductData, type Product } from '../domain/product.ts';
 import { NotFoundError } from '../domain/errors.ts';
+import { findPage, type Page, type PageInput } from './pagination.ts';
 import type { ProductRepository } from './ports.ts';
 
 const notFound = () => new NotFoundError('Produto não encontrado.');
@@ -8,6 +9,9 @@ const notFound = () => new NotFoundError('Produto não encontrado.');
 export function createProductService({ productRepository }: { productRepository: ProductRepository }) {
   return {
     listProducts: ({ includeInactive = false } = {}): Promise<Product[]> => productRepository.findAll({ includeInactive }),
+
+    /** One page of the active products, optionally filtered by name or description. */
+    listProductsPage: (input: PageInput): Promise<Page<Product>> => findPage(input, productRepository.findPage),
 
     async getProduct(id: number): Promise<Product> {
       const product = await productRepository.findById(id);

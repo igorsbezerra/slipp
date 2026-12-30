@@ -1,7 +1,7 @@
 // HTTP client for the backend API. Response types are the contract in ../types.ts.
 
 import type {
-  Analytics, Company, CustomerData, CustomerSummary, Customer, Product, ProductData, Sale, SaleInput, SaleListing,
+  Analytics, Company, CustomerData, CustomerSummary, Customer, Page, PageQuery, Product, ProductData, Sale, SaleInput, SaleListing,
 } from '../types.ts';
 
 async function request<T>(path: string, { method = 'GET', body }: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -19,20 +19,30 @@ async function request<T>(path: string, { method = 'GET', body }: { method?: str
   return data as T;
 }
 
+/** Rows shown per page in the tables. */
+const PAGE_SIZE = 5;
+
+const getPage = <T>(path: string, { page, search }: PageQuery, pageSize = PAGE_SIZE) =>
+  request<Page<T>>(`${path}?${new URLSearchParams({ page: String(page), page_size: String(pageSize), q: search })}`);
+
 export const companyApi = {
   get: () => request<Company>('/company'),
   update: (company: Company) => request<Company>('/company', { method: 'PUT', body: company }),
 };
 
 export const productApi = {
+  /** Whole catalog, for the pickers. */
   list: () => request<Product[]>('/products'),
+  page: (query: PageQuery) => getPage<Product>('/products', query),
   create: (product: ProductData) => request<Product>('/products', { method: 'POST', body: product }),
   update: (id: number, product: ProductData) => request<Product>(`/products/${id}`, { method: 'PUT', body: product }),
   remove: (id: number) => request<void>(`/products/${id}`, { method: 'DELETE' }),
 };
 
 export const customerApi = {
+  /** Every customer, for the pickers. */
   list: () => request<CustomerSummary[]>('/customers'),
+  page: (query: PageQuery) => getPage<CustomerSummary>('/customers', query),
   create: (customer: CustomerData) => request<Customer>('/customers', { method: 'POST', body: customer }),
   update: (id: number, customer: CustomerData) => request<Customer>(`/customers/${id}`, { method: 'PUT', body: customer }),
   remove: (id: number) => request<void>(`/customers/${id}`, { method: 'DELETE' }),
@@ -44,7 +54,9 @@ export const analyticsApi = {
 };
 
 export const saleApi = {
-  list: () => request<SaleListing[]>('/sales'),
+  page: (query: PageQuery) => getPage<SaleListing>('/sales', query),
+  /** The newest sales. */
+  recent: async (count: number) => (await getPage<SaleListing>('/sales', { page: 1, search: '' }, count)).items,
   get: (id: string) => request<Sale>(`/sales/${id}`),
   create: (sale: SaleInput) => request<Sale>('/sales', { method: 'POST', body: sale }),
   update: (id: string, sale: SaleInput) => request<Sale>(`/sales/${id}`, { method: 'PUT', body: sale }),

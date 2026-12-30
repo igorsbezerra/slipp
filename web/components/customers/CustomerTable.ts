@@ -4,6 +4,7 @@ import { formatBRL, plural } from '../../core/format.ts';
 import { showToast, showError } from '../../core/toast.ts';
 import { store, actions } from '../../state/appStore.ts';
 import { withLoading } from '../../core/loading.ts';
+import { Pagination, bindPagination } from '../Pagination.ts';
 import type { CustomerSummary } from '../../types.ts';
 
 export interface CustomerTableProps {
@@ -12,18 +13,17 @@ export interface CustomerTableProps {
   onShowSales: (customer: CustomerSummary) => void;
 }
 
-const normalize = (s: unknown): string => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
 /** Customer list with search, purchase totals and shortcuts. */
 export class CustomerTable extends Component<CustomerTableProps> {
   static override className = 'card no-pad';
 
-  /** Normalized search term; empty shows everyone. */
+  /** Search term; empty shows everyone. */
   term = '';
 
   constructor(props: CustomerTableProps) {
     super(props);
     this.subscribe(store);
+    bindPagination(this, (page) => actions.loadCustomersPage({ page }));
 
     /** Runs fn with the customer whose id is in the clicked button's data attribute. */
     const withCustomer = (key: string, fn: (c: CustomerSummary) => void) =>
@@ -41,21 +41,13 @@ export class CustomerTable extends Component<CustomerTableProps> {
   }
 
   find(id: string | undefined): CustomerSummary | undefined {
-    return store.getState().customers.find((c) => c.id === Number(id));
+    return store.getState().customersPage.items.find((c) => c.id === Number(id));
   }
 
-  /** Filters by name, CPF/CNPJ, phone or e-mail (ignores accents and case). */
+  /** Filters by name, CPF/CNPJ, phone or e-mail (ignores accents and case), back on the first page. */
   setFilter(term: string): void {
-    this.term = normalize(term.trim());
-    this.render();
-  }
-
-  visibleCustomers(): CustomerSummary[] {
-    const { customers } = store.getState();
-    if (!this.term) return customers;
-    const digits = this.term.replace(/\D/g, '');
-    return customers.filter((c) => normalize(`${c.name} ${c.email}`).includes(this.term)
-      || (digits && `${c.document} ${c.phone}`.replace(/\D/g, '').includes(digits)));
+    this.term = term.trim();
+    actions.loadCustomersPage({ search: this.term, page: 1 }).catch(showError);
   }
 
   async remove(customer: CustomerSummary, button: HTMLButtonElement): Promise<void> {
@@ -69,9 +61,9 @@ export class CustomerTable extends Component<CustomerTableProps> {
   }
 
   override template() {
-    const customers = this.visibleCustomers();
-    const hasAny = store.getState().customers.length > 0;
-    const emptyText = hasAny ? 'Nenhum cliente encontrado para a busca.' : 'Nenhum cliente cadastrado.';
+    const { customersPage } = store.getState();
+    const customers = customersPage.items;
+    const emptyText = this.term ? 'Nenhum cliente encontrado para a busca.' : 'Nenhum cliente cadastrado.';
 
     return html`
       <table class="table">
@@ -94,6 +86,7 @@ export class CustomerTable extends Component<CustomerTableProps> {
           </tr>`)}
         </tbody>
       </table>
-      ${customers.length ? '' : html`<p class="empty">${emptyText}</p>`}`;
+      ${customers.length ? '' : html`<p class="empty">${emptyText}</p>`}
+      ${Pagination(customersPage)}`;
   }
 }

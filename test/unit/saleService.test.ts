@@ -29,6 +29,7 @@ function setup() {
 
   const saleRepository: SaleRepository = {
     findAll: async () => [...sales.values()].map(({ items, ...s }) => ({ ...s, item_count: items.length })),
+    findPage: async () => { throw new Error('not used'); },
     findById: async (id) => sales.get(id),
     create: async (sale) => {
       const saved: Sale = { ...sale, seq: nextSeq++, created_at: '', updated_at: null, paid_at: null };

@@ -2,6 +2,21 @@
 // The browser build is separate from the server's, so the contract is restated here.
 // Money is always in cents; dates are YYYY-MM-DD.
 
+/** One page of a list: GET /api/{products,customers,sales}?page= */
+export interface Page<T> {
+  items: T[];
+  /** Matching rows across every page. */
+  total: number;
+  /** 1-based. */
+  page: number;
+  page_size: number;
+}
+
+export interface PageQuery {
+  page: number;
+  search: string;
+}
+
 export interface Company {
   name: string;
   document: string;
@@ -78,7 +93,7 @@ export interface Sale extends SaleHeader {
   items: SaleItem[];
 }
 
-/** GET /api/sales (without items) */
+/** Listed by GET /api/sales (without items). */
 export interface SaleListing extends SaleHeader {
   item_count: number;
 }

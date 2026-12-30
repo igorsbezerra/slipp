@@ -6,24 +6,28 @@ import { saleApi } from '../../services/api.ts';
 import { Icon } from '../Icon.ts';
 import { store, actions } from '../../state/appStore.ts';
 import { withLoading } from '../../core/loading.ts';
+import { Pagination, bindPagination } from '../Pagination.ts';
 import type { SaleListing } from '../../types.ts';
 
 export interface SalesTableProps {
-  /** full: every column, mark as paid, preview and delete. compact: customer, total and download (home page). */
+  /**
+   * full: every sale, paginated, with all columns, mark as paid, preview and delete.
+   * compact: the newest sales, with customer, total and download (home page).
+   */
   variant?: 'full' | 'compact';
-  limit?: number;
 }
 
 /** Sales list with receipt actions. */
 export class SalesTable extends Component<SalesTableProps> {
   static override className = 'card no-pad';
 
-  /** Lowercase search term; empty shows every sale. */
+  /** Search term; empty shows every sale. */
   term = '';
 
   constructor(props: SalesTableProps = {}) {
     super(props);
     this.subscribe(store);
+    bindPagination(this, (page) => actions.loadSalesPage({ page }));
 
     this.on<'click', HTMLButtonElement>('click', '[data-download]', (e, btn) => void withLoading(btn,
       () => saleApi.downloadReceipt(btn.dataset.download ?? '').catch(showError)));
@@ -31,18 +35,10 @@ export class SalesTable extends Component<SalesTableProps> {
     this.on<'click', HTMLButtonElement>('click', '[data-delete]', (e, btn) => void this.deleteSale(btn.dataset.delete ?? '', btn));
   }
 
-  /** Filters by customer name or receipt number. */
+  /** Filters by customer name or receipt number, back on the first page. */
   setFilter(term: string): void {
-    this.term = term.trim().toLowerCase();
-    this.render();
-  }
-
-  visibleSales(): SaleListing[] {
-    const { sales } = store.getState();
-    const filtered = sales.filter((s) => !this.term
-      || s.customer_name.toLowerCase().includes(this.term)
-      || s.receipt_number.includes(this.term));
-    return this.props.limit ? filtered.slice(0, this.props.limit) : filtered;
+    this.term = term.trim();
+    actions.loadSalesPage({ search: this.term, page: 1 }).catch(showError);
   }
 
   /** Closes the sale as paid; it can be reopened on its details page. */
@@ -56,7 +52,7 @@ export class SalesTable extends Component<SalesTableProps> {
   }
 
   async deleteSale(id: string, button: HTMLButtonElement): Promise<void> {
-    const sale = store.getState().sales.find((s) => s.id === id);
+    const sale = store.getState().salesPage.items.find((s) => s.id === id);
     if (!sale || !confirm(`Excluir a venda nº ${sale.receipt_number}? Essa ação não pode ser desfeita.`)) return;
     await withLoading(button, async () => {
       try {
@@ -68,9 +64,9 @@ export class SalesTable extends Component<SalesTableProps> {
 
   override template() {
     const compact = this.props.variant === 'compact';
-    const sales = this.visibleSales();
-    const hasAny = store.getState().sales.length > 0;
-    const emptyText = hasAny ? 'Nenhuma venda encontrada para a busca.' : 'Nenhuma venda registrada ainda.';
+    const { salesPage, recentSales } = store.getState();
+    const sales = compact ? recentSales : salesPage.items;
+    const emptyText = this.term ? 'Nenhuma venda encontrada para a busca.' : 'Nenhuma venda registrada ainda.';
 
     return html`
       <table class="table">
@@ -78,7 +74,8 @@ export class SalesTable extends Component<SalesTableProps> {
           <thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Pagamento</th><th class="num">Total</th><th class="actions">Recibo</th></tr></thead>`}
         <tbody>${sales.map((s) => (compact ? this.compactRow(s) : this.fullRow(s)))}</tbody>
       </table>
-      ${sales.length ? '' : html`<p class="empty">${emptyText}</p>`}`;
+      ${sales.length ? '' : html`<p class="empty">${emptyText}</p>`}
+      ${compact ? '' : Pagination(salesPage)}`;
   }
 
   compactRow(s: SaleListing) {

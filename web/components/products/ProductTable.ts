@@ -4,6 +4,7 @@ import { formatBRL } from '../../core/format.ts';
 import { showToast, showError } from '../../core/toast.ts';
 import { store, actions } from '../../state/appStore.ts';
 import { withLoading } from '../../core/loading.ts';
+import { Pagination, bindPagination } from '../Pagination.ts';
 import type { Product } from '../../types.ts';
 
 /** Product catalog list. */
@@ -13,6 +14,7 @@ export class ProductTable extends Component<{ onEdit: (product: Product) => void
   constructor(props: { onEdit: (product: Product) => void }) {
     super(props);
     this.subscribe(store);
+    bindPagination(this, (page) => actions.loadProductsPage({ page }));
 
     this.on('click', '[data-edit]', (e, btn) => {
       const product = this.find(btn.dataset.edit);
@@ -25,7 +27,7 @@ export class ProductTable extends Component<{ onEdit: (product: Product) => void
   }
 
   find(id: string | undefined): Product | undefined {
-    return store.getState().products.find((p) => p.id === Number(id));
+    return store.getState().productsPage.items.find((p) => p.id === Number(id));
   }
 
   async remove(product: Product, button: HTMLButtonElement): Promise<void> {
@@ -39,7 +41,8 @@ export class ProductTable extends Component<{ onEdit: (product: Product) => void
   }
 
   override template() {
-    const { products } = store.getState();
+    const { productsPage } = store.getState();
+    const products = productsPage.items;
     return html`
       <table class="table">
         <thead><tr><th>Produto</th><th class="num">Preço</th><th class="actions"></th></tr></thead>
@@ -54,6 +57,7 @@ export class ProductTable extends Component<{ onEdit: (product: Product) => void
           </tr>`)}
         </tbody>
       </table>
-      ${products.length ? '' : html`<p class="empty">Nenhum produto cadastrado.</p>`}`;
+      ${products.length ? '' : html`<p class="empty">Nenhum produto cadastrado.</p>`}
+      ${Pagination(productsPage)}`;
   }
 }

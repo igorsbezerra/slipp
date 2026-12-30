@@ -181,6 +181,16 @@ textarea { resize: vertical; }
 .number { font-variant-numeric: tabular-nums; color: var(--muted); }
 .empty { text-align: center; color: var(--muted); padding: 2rem 1rem; margin: 0; }
 
+/* Pagination */
+.pagination {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap;
+  position: sticky; left: 0; /* stays in view when the table scrolls sideways */
+  padding: .65rem 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+.pagination-buttons { display: flex; align-items: center; gap: .75rem; }
+.pagination .btn:disabled:not([aria-busy="true"]) { cursor: default; }
+
 /* SaleItemsEditor ────────────────────────── */
 .table.items th, .table.items td { padding: .5rem .4rem; }
 .table.items tbody tr:hover { background: none; }

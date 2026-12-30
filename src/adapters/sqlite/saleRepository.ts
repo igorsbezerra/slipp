@@ -1,5 +1,7 @@
-import { all, one, type Database } from './database.ts';
+import { all, one, pageOf, type Database } from './database.ts';
 import type { InStatement } from '@libsql/client';
+import { textPattern } from './search.ts';
+import { FIRST_RECEIPT_NUMBER, RECEIPT_NUMBER_STEP } from '../../domain/receipt.ts';
 import type { NewSale, Sale, SaleItem, SaleListing } from '../../domain/sale.ts';
 import type { SaleRepository } from '../../application/ports.ts';
 
@@ -9,9 +11,15 @@ const COLUMNS = `s.uuid AS id, s.id AS seq, s.customer_id, s.customer_name, s.cu
   s.customer_email, s.customer_address, s.date, s.payment_method, s.notes, s.subtotal_cents, s.discount_cents,
   s.total_cents, s.created_at, s.updated_at, s.paid_at`;
 
-const LIST = `
+// The receipt number isn't stored: this is receiptNumber() (domain/receipt.ts) in SQL.
+const MATCHES = `(
+  s.customer_name GLOB :text
+  OR CAST(${FIRST_RECEIPT_NUMBER} + (s.id - 1) * ${RECEIPT_NUMBER_STEP} AS TEXT) GLOB :text
+)`;
+const list = (where = '') => `
   SELECT ${COLUMNS}, COUNT(i.id) AS item_count
   FROM sales s LEFT JOIN sale_items i ON i.sale_id = s.id
+  ${where}
   GROUP BY s.id
   ORDER BY s.date DESC, s.id DESC
 `;
@@ -58,7 +66,15 @@ export function createSqliteSaleRepository(db: Database): SaleRepository {
   const written = async (id: string): Promise<Sale> => (await findById(id))!;
 
   return {
-    findAll: () => all<SaleListing>(db, LIST),
+    findAll: () => all<SaleListing>(db, list()),
+
+    findPage: ({ search, limit, offset }) => pageOf<SaleListing>(db, {
+      rows: `${list(`WHERE ${MATCHES}`)} LIMIT :limit OFFSET :offset`,
+      count: `SELECT COUNT(*) AS total FROM sales s WHERE ${MATCHES}`,
+      args: { text: textPattern(search) },
+      limit,
+      offset,
+    }),
 
     findById,
 

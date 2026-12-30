@@ -1,6 +1,9 @@
-import { all, one, run, type Database } from './database.ts';
+import { all, one, pageOf, run, type Database } from './database.ts';
+import { textPattern } from './search.ts';
 import type { Product } from '../../domain/product.ts';
 import type { ProductRepository } from '../../application/ports.ts';
+
+const MATCHES = `active = 1 AND (name GLOB :text OR description GLOB :text)`;
 
 /** libSQL implementation of the ProductRepository port. */
 export function createSqliteProductRepository(db: Database): ProductRepository {
@@ -10,8 +13,15 @@ export function createSqliteProductRepository(db: Database): ProductRepository {
 
   return {
     findAll: ({ includeInactive = false } = {}) => all<Product>(db, includeInactive
-      ? 'SELECT * FROM products ORDER BY name COLLATE NOCASE'
-      : 'SELECT * FROM products WHERE active = 1 ORDER BY name COLLATE NOCASE'),
+      ? 'SELECT * FROM products ORDER BY name COLLATE NOCASE, id'
+      : 'SELECT * FROM products WHERE active = 1 ORDER BY name COLLATE NOCASE, id'),
+    findPage: ({ search, limit, offset }) => pageOf<Product>(db, {
+      rows: `SELECT * FROM products WHERE ${MATCHES} ORDER BY name COLLATE NOCASE, id LIMIT :limit OFFSET :offset`,
+      count: `SELECT COUNT(*) AS total FROM products WHERE ${MATCHES}`,
+      args: { text: textPattern(search) },
+      limit,
+      offset,
+    }),
     findById: byId,
     findActiveById: (id) => one<Product>(db, 'SELECT * FROM products WHERE id = ? AND active = 1', [id]),
     async findByIds(ids) {

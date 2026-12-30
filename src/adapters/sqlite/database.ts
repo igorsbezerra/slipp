@@ -1,4 +1,4 @@
-import { createClient, type Client, type InArgs, type ResultSet } from '@libsql/client';
+import { createClient, type Client, type InArgs, type InValue, type ResultSet } from '@libsql/client';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -135,6 +135,23 @@ export async function all<T>(db: Database, sql: string, args: InArgs = []): Prom
 /** Runs one statement and returns its first row (or undefined). */
 export async function one<T>(db: Database, sql: string, args: InArgs = []): Promise<T | undefined> {
   return (await all<T>(db, sql, args))[0];
+}
+
+/**
+ * Reads one page of rows plus the total count, in a single round trip.
+ * rows must use :limit and :offset; count must select a `total` column. Both take args.
+ */
+export async function pageOf<T>(
+  db: Database,
+  { rows, count, args = {}, limit, offset }: {
+    rows: string; count: string; args?: Record<string, InValue>; limit: number; offset: number;
+  },
+): Promise<{ items: T[]; total: number }> {
+  const [items, totals] = await db.batch([
+    { sql: rows, args: { ...args, limit, offset } },
+    { sql: count, args },
+  ], 'read');
+  return { items: toObjects<T>(items), total: toObjects<{ total: number }>(totals)[0].total };
 }
 
 /** Runs one statement and returns the number of rows it changed. */

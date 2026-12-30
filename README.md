@@ -99,6 +99,8 @@ Código (identificadores, banco, rotas, campos JSON, comentários e testes) em *
 | GET | `/api/sales/:id/receipt` (UUID) | Baixa o PDF (`?inline=1` abre no navegador) |
 | GET | `/api/payment-methods` | Formas de pagamento aceitas |
 
+As listagens de produtos, clientes e vendas aceitam paginação: com `?page=1` (e, opcionalmente, `page_size`, padrão 10 e máximo 100, e `q` para buscar) a resposta passa a ser `{ items, total, page, page_size }`. Sem `page`, devolvem a lista completa. A busca ignora acentos e maiúsculas.
+
 Valores monetários trafegam sempre em **centavos** (inteiros), por exemplo `price_cents: 4990` = R$ 49,90. Erros retornam `{ "error": "mensagem" }`.
 
 ## Arquitetura

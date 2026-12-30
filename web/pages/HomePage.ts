@@ -17,7 +17,7 @@ export class HomePage extends Component {
       setup: new SetupChecklist().render(),
       quickAccess: new QuickAccess().render(),
       stats: new StatCards().render(),
-      recentSales: new SalesTable({ variant: 'compact', limit: 5 }).render(),
+      recentSales: new SalesTable({ variant: 'compact' }).render(),
     };
     this.subscribe(store);
   }

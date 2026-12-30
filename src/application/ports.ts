@@ -7,6 +7,7 @@ import type { Product, ProductData } from '../domain/product.ts';
 import type { Customer, CustomerData, CustomerSummary } from '../domain/customer.ts';
 import type { Sale, NewSale, SaleListing } from '../domain/sale.ts';
 import type { Period } from '../domain/period.ts';
+import type { PageQuery, PageRows } from './pagination.ts';
 import type { WithReceiptNumber } from '../domain/receipt.ts';
 
 export interface CompanyRepository {
@@ -16,6 +17,8 @@ export interface CompanyRepository {
 
 export interface ProductRepository {
   findAll(opts?: { includeInactive?: boolean }): Promise<Product[]>;
+  /** Active products by name; search matches name and description. */
+  findPage(query: PageQuery): Promise<PageRows<Product>>;
   findById(id: number): Promise<Product | undefined>;
   findActiveById(id: number): Promise<Product | undefined>;
   /** Active and inactive, in any order. */
@@ -29,6 +32,8 @@ export interface ProductRepository {
 export interface CustomerRepository {
   /** Active customers only, by name. */
   findAll(opts?: { search?: string }): Promise<CustomerSummary[]>;
+  /** Same order and search as findAll. */
+  findPage(query: PageQuery): Promise<PageRows<CustomerSummary>>;
   findById(id: number): Promise<Customer | undefined>;
   findActiveById(id: number): Promise<Customer | undefined>;
   create(data: CustomerData): Promise<Customer>;
@@ -43,6 +48,8 @@ export interface CustomerRepository {
 export interface SaleRepository {
   /** Newest first, without items. */
   findAll(): Promise<SaleListing[]>;
+  /** Same order as findAll; search matches customer name and receipt number. */
+  findPage(query: PageQuery): Promise<PageRows<SaleListing>>;
   /** Includes items. */
   findById(id: string): Promise<Sale | undefined>;
   /** Saves the sale and its items atomically. */

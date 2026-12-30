@@ -1,6 +1,7 @@
 import { createSale, PAYMENT_METHODS, MAX_ITEMS, type Sale, type SaleListing, type SaleLookups } from '../domain/sale.ts';
 import { receiptFileName, withReceiptNumber, type WithReceiptNumber } from '../domain/receipt.ts';
 import { field } from '../domain/validation.ts';
+import { findPage, type Page, type PageInput } from './pagination.ts';
 import type {
   SaleRepository, ProductRepository, CustomerRepository, CompanyRepository, ReceiptRenderer,
 } from './ports.ts';
@@ -71,6 +72,12 @@ export function createSaleService({
 
     listSales: async (): Promise<WithReceiptNumber<SaleListing>[]> =>
       (await saleRepository.findAll()).map((s) => withReceiptNumber(s)),
+
+    /** One page of sales, newest first, optionally filtered by customer name or receipt number. */
+    async listSalesPage(input: PageInput): Promise<Page<WithReceiptNumber<SaleListing>>> {
+      const page = await findPage(input, saleRepository.findPage);
+      return { ...page, items: page.items.map((s) => withReceiptNumber(s)) };
+    },
 
     getSale,
 

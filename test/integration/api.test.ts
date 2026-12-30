@@ -318,3 +318,47 @@ test('a paid sale is closed until it is reopened', async () => {
   assert.equal((await request('DELETE', `/sales/${sale.id}`)).res.status, 204);
   assert.equal((await request('PUT', `/sales/${sale.id}/payment`)).res.status, 404);
 });
+
+test('lists are paginated and searched on the server', async () => {
+  for (let i = 1; i <= 23; i++) {
+    await request('POST', '/customers', { name: `Página José ${String(i).padStart(2, '0')}`, phone: i === 23 ? '(16) 97777-1234' : '' });
+    await request('POST', '/products', { name: `Página Peça ${String(i).padStart(2, '0')}`, price_cents: 100 });
+  }
+  const get = async (path: string) => (await request('GET', path)).data;
+  const names = (page: { items: { name: string }[] }) => page.items.map((c) => c.name);
+
+  let page = await get('/customers?page=1&q=PAGINA jose');
+  assert.deepEqual([page.items.length, page.total, page.page, page.page_size], [10, 23, 1, 10]);
+  assert.equal(names(page)[0], 'Página José 01');
+  page = await get('/customers?page=3&q=pagina');
+  assert.deepEqual(names(page), ['Página José 21', 'Página José 22', 'Página José 23']);
+  page = await get('/customers?page=9&q=pagina'); // past the end: last page
+  assert.deepEqual([page.page, page.items.length], [3, 3]);
+  assert.deepEqual(names(await get('/customers?page=1&q=16977771234')), ['Página José 23']);
+  assert.deepEqual(await get('/customers?page=1&q=100%25'), { items: [], total: 0, page: 1, page_size: 10 });
+
+  page = await get('/products?page=2&q=peca');
+  assert.deepEqual([page.items.length, page.total], [10, 23]);
+  assert.equal(names(page)[0], 'Página Peça 11');
+
+  const { items: [customer] } = await get('/customers?page=1&q=pagina');
+  const { items: [product] } = await get('/products?page=1&q=pagina');
+  const sales = [];
+  for (let i = 0; i < 12; i++) {
+    sales.push((await request('POST', '/sales', {
+      customer_id: customer.id, date: '2032-01-01', payment_method: 'PIX', items: [{ product_id: product.id, quantity: 1 }],
+    })).data);
+  }
+  page = await get('/sales?page=2&q=jose');
+  assert.deepEqual([page.items.length, page.total], [2, 12]);
+  assert.deepEqual(page.items.map((s: { id: string }) => s.id), [sales[1].id, sales[0].id]);
+  assert.equal(page.items[0].item_count, 1);
+  assert.equal('seq' in page.items[0], false);
+  page = await get(`/sales?page=1&q=${sales[5].receipt_number}`);
+  assert.deepEqual(page.items.map((s: { id: string }) => s.id), [sales[5].id]);
+  assert.equal((await get('/sales?page=1&page_size=5')).items.length, 5);
+
+  for (const bad of ['page=0', 'page=x', 'page=1&page_size=101']) {
+    assert.equal((await request('GET', `/sales?${bad}`)).res.status, 400);
+  }
+});

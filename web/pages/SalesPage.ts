@@ -1,5 +1,6 @@
 import { Component } from '../core/Component.ts';
 import { html } from '../core/html.ts';
+import { debounce } from '../core/debounce.ts';
 import { SalesTable } from '../components/sales/SalesTable.ts';
 import { NewSalePage } from './NewSalePage.ts';
 import type { Router } from '../core/router.ts';
@@ -17,7 +18,9 @@ export class SalesPage extends Component<{ router: Router }> {
     this.form = new NewSalePage(props);
     this.children = { form: this.form, table: this.table };
     this.render();
-    this.on<'input', HTMLInputElement>('input', '[type="search"]', (e, input) => this.table.setFilter(input.value));
+    // Reads the field when it runs, so a pending search never undoes a later search(term).
+    const applySearch = debounce(() => this.table.setFilter(this.$<HTMLInputElement>('[type="search"]').value));
+    this.on('input', '[type="search"]', () => applySearch());
   }
 
   onShow(): void {
